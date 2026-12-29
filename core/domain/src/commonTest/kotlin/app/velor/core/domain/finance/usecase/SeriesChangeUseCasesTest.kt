@@ -10,6 +10,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
@@ -19,25 +20,25 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
-import app.velor.core.domain.finance.model.TransactionSeries
-import kotlin.test.assertFalse
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.hours
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 class SeriesChangeUseCasesTest : BaseTest() {
 
@@ -55,8 +56,12 @@ class SeriesChangeUseCasesTest : BaseTest() {
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
-    private val edit = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
+    private val edit = EditSeriesOccurrenceUseCase(
+        seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+    )
     private val delete = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock)
     private val stop = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock)
     private val undo = UndoSeriesChangeUseCase(seriesRepository, clock)
@@ -383,7 +388,7 @@ class SeriesChangeUseCasesTest : BaseTest() {
                 description = "Bad", startDate = TODAY, createdAt = NOW, updatedAt = NOW, dayOfMonth = 0,
             )
             val repository = FakeTransactionSeriesRepository(initial = listOf(bad), transactions = transactions)
-            CreateSeriesUseCase(repository, accounts, categories, clock, ids)(
+            CreateSeriesUseCase(repository, accounts, categories, clock, ids, tags = FakeTagRepository())(
                 SeriesDraft(
                     id = "m1", kind = SeriesKind.MONTHLY, type = TransactionType.EXPENSE, amountMagnitudeCents = 5_000L,
                     date = LocalDate(2026, 6, 5), firstSettled = true, accountId = "a", categoryId = "food",

@@ -20,6 +20,7 @@ import app.velor.feature.transactions.resources.tx_message_saved
 import app.velor.feature.transactions.resources.tx_message_series_deleted
 import app.velor.feature.transactions.resources.tx_message_series_saved
 import app.velor.feature.transactions.resources.tx_message_series_stopped
+import app.velor.feature.transactions.resources.tx_tags_create_failed
 import org.jetbrains.compose.resources.StringResource
 import app.velor.core.designsystem.resources.Res as DsRes
 
@@ -43,5 +44,6 @@ internal sealed class TransactionMessage(
     data object SeriesStopped : TransactionMessage(Res.string.tx_message_series_stopped, ToastKind.Success)
     data object DraftDiscarded : TransactionMessage(Res.string.tx_message_draft_discarded, ToastKind.Info)
     data object Failed : TransactionMessage(DsRes.string.toast_action_failed, ToastKind.Error)
+    data object TagCreateFailed : TransactionMessage(Res.string.tx_tags_create_failed, ToastKind.Error)
     data object ReadFailed : TransactionMessage(DsRes.string.toast_read_failed, ToastKind.Error)
 }

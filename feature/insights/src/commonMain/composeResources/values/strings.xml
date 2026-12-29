@@ -95,4 +95,24 @@
     <string name="insights_previous_marker">Previous period</string>
     <string name="insights_by_category">By category</string>
     <string name="insights_see_category">See category</string>
+    <string name="insights_tags">Tags</string>
+    <string name="tag_report_title">Tag</string>
+    <string name="tag_report_edit">Edit tag</string>
+    <string name="tag_report_empty_title">No entries with this tag</string>
+    <string name="tag_report_empty_text">Choose the tag in the Tags field when adding or editing an entry.</string>
+    <string name="tag_report_spent">Spent</string>
+    <string name="tag_report_income">Received</string>
+    <string name="tag_report_to_pay">to pay</string>
+    <string name="tag_report_to_receive">to receive</string>
+    <string name="tag_report_spent_by_category">Spent by category</string>
+    <string name="tag_report_income_by_category">Received by category</string>
+    <string name="tag_report_entries">Entries</string>
+    <string name="tag_report_upcoming">Upcoming</string>
+    <string name="tag_report_not_found">This tag no longer exists.</string>
+    <string name="tag_report_error_title">Could not load the tag</string>
+    <string name="tag_report_error_text">Try again in a moment.</string>
+    <plurals name="tag_report_count">
+        <item quantity="one">%1$d entry over the whole period</item>
+        <item quantity="other">%1$d entries over the whole period</item>
+    </plurals>
 </resources>

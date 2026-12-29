@@ -17,6 +17,7 @@ import app.velor.core.data.memory.MemoryFinancialAccountRepository
 import app.velor.core.data.memory.MemoryFinancialTransactionRepository
 import app.velor.core.data.memory.MemoryLedgerReadingRepository
 import app.velor.core.data.memory.MemorySyncLocalStore
+import app.velor.core.data.memory.MemoryTagRepository
 import app.velor.core.data.memory.MemoryTransactionSeriesRepository
 import app.velor.core.data.provider.NetworkProviderImpl
 import app.velor.core.data.repository.WebUserDataEraser
@@ -28,6 +29,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.LedgerReadingRepository
 import app.velor.core.domain.finance.repository.SyncLocalStore
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.repository.UserDataEraser
 import org.koin.core.module.Module
@@ -46,6 +48,7 @@ internal actual val coreDataPlatformModule: Module = module {
     singleOf(::MemoryFinanceStorage) bind FinanceStorage::class
     singleOf(::MemoryFinancialAccountRepository) bind FinancialAccountRepository::class
     singleOf(::MemoryCategoryRepository) bind CategoryRepository::class
+    singleOf(::MemoryTagRepository) bind TagRepository::class
     singleOf(::MemoryFinancialTransactionRepository) bind FinancialTransactionRepository::class
     singleOf(::MemoryTransactionSeriesRepository) bind TransactionSeriesRepository::class
     singleOf(::MemoryFinanceDataRepository) bind FinanceDataRepository::class

@@ -1,6 +1,6 @@
 # feature:insights
 
-Aba Análises, a mesma tela com voltar e o detalhe da categoria. Não confundir com `core:analytic` (telemetria).
+Aba Análises, a mesma tela com voltar, o detalhe da categoria e o relatório da tag. Não confundir com `core:analytic` (telemetria).
 
 - As contas estão em `finance.rule` (`Insights.kt`). O que conta no mês é `Ledger.countedEntries`, a mesma regra da
   Início e do Extrato.

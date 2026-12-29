@@ -1,8 +1,5 @@
 package app.velor.core.domain.finance.usecase
 
-import kotlinx.coroutines.flow.first
-import app.velor.core.domain.finance.rule.seriesScopeReaches
-import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.FakeIdGenerator
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
@@ -17,25 +14,29 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.SeriesWrite
+import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.series
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 
 class SeriesUseCasesTest : BaseTest() {
 
@@ -57,7 +58,9 @@ class SeriesUseCasesTest : BaseTest() {
     private val seriesRepository = FakeTransactionSeriesRepository(transactions = transactions)
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
     private val ids = FakeIdGenerator()
-    private val create = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids)
+    private val create = CreateSeriesUseCase(
+        seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+    )
     private val undo = UndoCreateSeriesUseCase(seriesRepository, transactions, clock)
     private val complete = CompleteMonthlyOccurrencesUseCase(seriesRepository, clock, ids)
 

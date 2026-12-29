@@ -11,6 +11,7 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
+import app.velor.core.domain.finance.rule.entryCategoryFlow
 import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.splitInstallments
@@ -30,7 +31,7 @@ internal enum class InstallmentAmountMode { Total, PerInstallment }
 internal data class InstallmentPlan(val parts: List<Long>, val totalCents: Long, val lastDate: LocalDate)
 
 @Serializable
-internal enum class SeriesField { Account, Category, DayOfMonth }
+internal enum class SeriesField { Account, Category, DayOfMonth, Tags }
 
 @Serializable
 internal data class EntryForm(
@@ -49,6 +50,7 @@ internal data class EntryForm(
     val counterAmount: AmountInput = AmountInput(),
     val expenseCategoryId: String? = null,
     val incomeCategoryId: String? = null,
+    val tagIds: List<String> = emptyList(),
     val excludedFromTotals: Boolean = false,
     val repeat: EntryRepeat = EntryRepeat.None,
     val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
@@ -71,13 +73,17 @@ internal data class EntryForm(
         amount = AmountInput(amount.magnitudeCents, amount.negative),
         counterAmount = AmountInput(counterAmount.magnitudeCents, counterAmount.negative),
         chosenForSeries = emptySet(),
+        tagIds = tagIds.sorted(),
     )
 
     fun differsForSeries(field: SeriesField, initial: EntryForm) = field in chosenForSeries || when (field) {
         SeriesField.Account -> accountId != initial.accountId
         SeriesField.Category -> categoryId != initial.categoryId
         SeriesField.DayOfMonth -> dayOfMonth != initial.dayOfMonth
+        SeriesField.Tags -> hasOtherTagsThan(initial)
     }
+
+    fun hasOtherTagsThan(initial: EntryForm) = tagIds.toSet() != initial.tagIds.toSet()
 
     val installmentTotalCents
         get() = when (installmentMode) {
@@ -143,6 +149,7 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
             type == TransactionType.TRANSFER && counterAccountId != null && it > 0L
         },
         categoryId = categoryId,
+        tagIds = tagIds.takeIf { type.entryCategoryFlow() != null }.orEmpty(),
         description = description,
         excludedFromTotals = excludedFromTotals && type != TransactionType.TRANSFER,
         creating = creating,
@@ -158,6 +165,9 @@ internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesScope):
         },
         accountId = accountId.takeIf {
             if (onlyThis) it != initial.accountId else differsForSeries(SeriesField.Account, initial)
+        },
+        tagIds = tagIds.takeIf {
+            if (onlyThis) hasOtherTagsThan(initial) else differsForSeries(SeriesField.Tags, initial)
         },
         excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
         amountCents = signedEntryAmount(type, amount.magnitudeCents).takeIf {
@@ -198,6 +208,7 @@ internal fun EntryForm.toSeriesDraft(id: String, today: LocalDate, firstOnStatem
         autoSettle = !installments || autoSettle,
         accountId = accountId,
         categoryId = categoryId,
+        tagIds = tagIds,
         description = description,
         excludedFromTotals = excludedFromTotals,
     )

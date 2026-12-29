@@ -9,6 +9,7 @@ internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionD
     fun togglePaid()
     fun edit()
     fun openSync()
+    fun openTag(tagId: String)
     fun duplicate()
     fun delete()
     fun stopRepeating()

@@ -43,6 +43,7 @@ import app.velor.feature.settings.resources.exchange_categories
 import app.velor.feature.settings.resources.exchange_error_text
 import app.velor.feature.settings.resources.exchange_error_title
 import app.velor.feature.settings.resources.exchange_series
+import app.velor.feature.settings.resources.exchange_tags
 import app.velor.feature.settings.resources.exchange_transactions
 import app.velor.feature.settings.resources.exchange_unavailable_text
 import app.velor.feature.settings.resources.exchange_unavailable_title
@@ -177,8 +178,8 @@ private fun StepContent(step: ImportStep, dataOnDevice: Boolean) {
         }
         is ImportStep.NothingNew -> {
             FileCard(step.fileName)
-            val older = step.summary.run { accounts.olderIgnored + categories.olderIgnored + series.olderIgnored +
-                transactions.olderIgnored }
+            val older = step.summary.run { accounts.olderIgnored + categories.olderIgnored + tags.olderIgnored +
+                series.olderIgnored + transactions.olderIgnored }
             if (older > 0) {
                 Summary(step.summary)
                 EmptyState(
@@ -309,6 +310,7 @@ private fun OtherFile(onClick: () -> Unit) {
 private fun Summary(summary: ImportSummary) {
     CountsSection(stringResource(Res.string.exchange_accounts), summary.accounts)
     CountsSection(stringResource(Res.string.exchange_categories), summary.categories)
+    CountsSection(stringResource(Res.string.exchange_tags), summary.tags)
     CountsSection(stringResource(Res.string.exchange_series), summary.series)
     CountsSection(stringResource(Res.string.exchange_transactions), summary.transactions)
 }

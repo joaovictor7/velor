@@ -4,6 +4,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlin.time.Instant
 
@@ -36,6 +37,8 @@ internal fun Category.cleaned(): Category = copy(
     systemKey = systemKey?.cleanedForExchange(),
 ).let { it.validated().valueOr(it) }
 
+internal fun Tag.cleaned(): Tag = copy(name = name.cleanedForExchange()).let { it.validated().valueOr(it) }
+
 internal fun TransactionSeries.cleaned(): TransactionSeries =
     copy(description = description.cleanedForExchange(multiline = true)).let { it.validated().valueOr(it) }
 
@@ -49,6 +52,9 @@ internal fun FinancialAccount.clampedTo(now: Instant) = copy(
 )
 
 internal fun Category.clampedTo(now: Instant) =
+    copy(createdAt = minOf(createdAt, now), updatedAt = minOf(updatedAt, now))
+
+internal fun Tag.clampedTo(now: Instant) =
     copy(createdAt = minOf(createdAt, now), updatedAt = minOf(updatedAt, now))
 
 internal fun TransactionSeries.clampedTo(now: Instant) =

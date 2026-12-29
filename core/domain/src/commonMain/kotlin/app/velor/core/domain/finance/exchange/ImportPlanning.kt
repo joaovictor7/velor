@@ -8,8 +8,10 @@ import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.SupportedCurrencies
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.model.mergeTagIds
 import app.velor.core.domain.finance.rule.counterAmountError
 import app.velor.core.domain.finance.rule.dateInMonth
 import app.velor.core.domain.finance.rule.entryCategoryFlow
@@ -90,16 +92,6 @@ private fun <T> List<Entry<T>>.counts() = ImportCounts(
 
 private fun <T> List<Entry<T>>.rows() = filter { it.written }.map { ImportRow(it.value, it.change == Change.RESTORED) }
 
-/**
- * Compares the parsed file with [snapshot] and reports in [log] everything that stops it. Nothing in the database is
- * ever deleted, except that a deletion recorded in the file reaches the monthly occurrence of the same series and
- * month generated here and never edited: rows missing from the file stay. A system category whose id differs from the
- * one stored for the same key is the stored one; a row deleted in the database that the file has comes back; of two
- * versions the later `updated_at` wins, except that a monthly occurrence never edited (`created_at` equal to
- * `updated_at`) loses to one that was edited, even a later one; equal content is left alone. An edited and
- * written entry of the file also takes the month of a never edited occurrence generated here under another id; if
- * the month belongs here to a paid or edited entry that the file does not replace, only that file row is ignored.
- */
 internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: Instant, log: IssueLog): PlanOutcome {
     val alias = HashMap<String, String>()
     var mapped = 0
@@ -124,11 +116,21 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
             null
         }
     }
+    val liveTags = snapshot.tags.filter { it.deletedAt == null }.mapTo(HashSet()) { it.value.id }
+    parsed.tags.mapTo(liveTags) { it.value.id }
+    val storedSeriesTags = snapshot.series.associate { it.value.id to it.value.tagIds }
     val fileSeries = parsed.series.map { row ->
-        row.value.categoryId.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
+        val value = row.value
+        val tagIds = keepHiddenTags(value.tagIds, storedSeriesTags[value.id], liveTags)
+        Parsed(row.row, value.copy(categoryId = alias[value.categoryId] ?: value.categoryId, tagIds = tagIds))
     }
+    val storedTransactionTags = snapshot.transactions.associate { it.value.id to it.value.tagIds }
     val remappedTransactions = parsed.transactions.map { row ->
-        row.value.categoryId?.let { alias[it] }?.let { Parsed(row.row, row.value.copy(categoryId = it)) } ?: row
+        val value = row.value
+        val taggable = value.type.entryCategoryFlow() != null
+        val stored = storedTransactionTags[value.id].takeIf { taggable }
+        val tagIds = keepHiddenTags(value.tagIds, stored, liveTags)
+        Parsed(row.row, value.copy(categoryId = value.categoryId?.let { alias[it] ?: it }, tagIds = tagIds))
     }
 
     val storedAccounts = snapshot.accounts.associateBy { it.value.id }
@@ -151,6 +153,13 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
                 file.copy(icon = null, createdAt = kept.createdAt, updatedAt = kept.updatedAt).cleaned() ==
                 kept.cleaned()
         },
+    )
+    val tags = classify(
+        ExchangeFile.TAGS, parsed.tags, snapshot.tags.associateBy { it.value.id }, now,
+        Versioning({ it.id }, { it.createdAt }, { it.updatedAt }, { it.cleaned() }) { v, created, updated ->
+            v.copy(createdAt = created, updatedAt = updated)
+        },
+        log,
     )
     val finalFlows = HashMap<String, CategoryFlow>()
     snapshot.categories.forEach { finalFlows[it.value.id] = it.value.flow }
@@ -216,23 +225,30 @@ internal fun planImport(parsed: ParsedImport, snapshot: FinanceSnapshot, now: In
         planDeletedOccurrences(parsed.tombstones, snapshot, finalSeries, transactions, replacedIds, now, log)
 
     val repeatedSiglas =
-        checkCoherence(parsed, snapshot, accounts, categories, series, transactions, replacedIds, log)
+        checkCoherence(parsed, snapshot, accounts, categories, tags, series, transactions, replacedIds, log)
 
     val summary = ImportSummary(
-        accounts.counts(), categories.counts(), series.counts(), transactions.counts(), mapped, repeatedSiglas,
+        accounts.counts(), categories.counts(), tags.counts(), series.counts(), transactions.counts(), mapped,
+        repeatedSiglas,
         deletedOccurrences.size, transactions.count { it.written && it.row in withoutCategory },
         series.count { it.written && it.row in movedSeries },
     )
     val replacedRows = replaced.map { ImportRow(it, restore = false, deletedAt = now) }
     val writes = ImportWrites(
         accounts.rows(), categories.rows(), series.rows(), transactions.rows() + deletedOccurrences + replacedRows, now,
+        tags.rows(),
     )
     return PlanOutcome(summary, writes)
 }
 
+private fun keepHiddenTags(file: List<String>, stored: List<String>?, live: Set<String>): List<String> {
+    if (stored == null) return file
+    val merged = mergeTagIds(file, stored, stored.filterNotTo(HashSet()) { it in live })
+    return if (merged.size == stored.size && merged.toSet() == stored.toSet()) stored else merged
+}
+
 private fun FinancialTransaction.wasEdited() = updatedAt > createdAt
 
-// Ending the series is a later decision than the backup: its later occurrences stay deleted (the only place).
 private fun endedBefore(transaction: FinancialTransaction, series: Map<String, TransactionSeries>): Boolean {
     val owner = transaction.seriesId?.let { series[it] } ?: return false
     val end = owner.endDate ?: return false
@@ -339,6 +355,7 @@ private fun checkCoherence(
     snapshot: FinanceSnapshot,
     accounts: List<Entry<FinancialAccount>>,
     categories: List<Entry<Category>>,
+    tags: List<Entry<Tag>>,
     series: List<Entry<TransactionSeries>>,
     transactions: List<Entry<FinancialTransaction>>,
     replacedIds: Set<String>,
@@ -359,6 +376,14 @@ private fun checkCoherence(
     fun issue(file: ExchangeFile, row: Int, column: String, reason: ImportIssueReason) =
         log.add(ImportIssue(file, row, column, reason))
     fun accountKnown(id: String) = id in finalAccounts || id in badAccounts
+    val knownTags = snapshot.tags.mapTo(HashSet()) { it.value.id }
+    tags.filter { it.written }.mapTo(knownTags) { it.value.id }
+    knownTags += parsed.invalidIds[ExchangeFile.TAGS].orEmpty()
+    fun checkTags(file: ExchangeFile, row: Int, tagIds: List<String>, stored: List<String>?) {
+        if (tagIds.any { it !in knownTags && it !in stored.orEmpty() }) {
+            issue(file, row, "tag_ids", ImportIssueReason.UnknownTag)
+        }
+    }
 
     fun hasRecords(accountId: String) =
         snapshot.transactions.any { it.value.accountId == accountId || it.value.counterAccountId == accountId } ||
@@ -378,6 +403,7 @@ private fun checkCoherence(
 
     for (entry in series.filter { it.written }) {
         val s = entry.value
+        checkTags(ExchangeFile.SERIES, entry.row, s.tagIds, entry.stored?.value?.tagIds)
         if (!accountKnown(s.accountId)) {
             issue(ExchangeFile.SERIES, entry.row, "account_id", ImportIssueReason.UnknownAccount)
         }
@@ -395,6 +421,7 @@ private fun checkCoherence(
 
     for (entry in transactions.filter { it.written }) {
         val t = entry.value
+        checkTags(ExchangeFile.TRANSACTIONS, entry.row, t.tagIds, entry.stored?.value?.tagIds)
         if (!accountKnown(t.accountId)) {
             issue(ExchangeFile.TRANSACTIONS, entry.row, "account_id", ImportIssueReason.UnknownAccount)
         }

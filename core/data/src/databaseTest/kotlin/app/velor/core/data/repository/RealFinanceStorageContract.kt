@@ -50,6 +50,7 @@ abstract class RealFinanceStorageContract : FinanceStorageContract() {
             transactions = FinancialTransactionRepositoryImpl(provider),
             series = series,
             data = FinanceDataRepositoryImpl(provider),
+            tags = TagRepositoryImpl(provider),
             ledger = LedgerReadingRepositoryImpl(provider),
             close = {
                 provider.close()

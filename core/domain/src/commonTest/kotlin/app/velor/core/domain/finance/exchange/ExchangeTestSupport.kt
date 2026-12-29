@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.DefaultCategory
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.provider.FinanceClock
@@ -47,6 +48,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
         val categories = LinkedHashMap<String, StoredRecord<Category>>()
         val series = LinkedHashMap<String, StoredRecord<TransactionSeries>>()
         val transactions = LinkedHashMap<String, StoredRecord<FinancialTransaction>>()
+        val tags = LinkedHashMap<String, StoredRecord<Tag>>()
     }
 
     private val users = HashMap<String, Data>()
@@ -59,6 +61,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
     val categories get() = data.categories
     val series get() = data.series
     val transactions get() = data.transactions
+    val tags get() = data.tags
 
     fun switchUser(id: String) {
         user = id
@@ -70,11 +73,12 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
         snapshot.categories.forEach { categories[it.value.id] = it }
         snapshot.series.forEach { series[it.value.id] = it }
         snapshot.transactions.forEach { transactions[it.value.id] = it }
+        snapshot.tags.forEach { tags[it.value.id] = it }
     }
 
     fun snapshot() = FinanceSnapshot(
         accounts.values.toList(), categories.values.toList(), series.values.toList(), transactions.values.toList(),
-        StorageOwner(user),
+        StorageOwner(user), tags.values.toList(),
     )
 
     fun delete(transactionId: String) {
@@ -127,6 +131,7 @@ internal class MemoryStore : FinanceDataRepository, TransactionSeriesRepository 
         val writes = decision.writes
         accounts.write(writes.accounts) { it.id }
         categories.write(writes.categories) { it.id }
+        tags.write(writes.tags) { it.id }
         series.write(writes.series) { it.id }
         transactions.write(writes.transactions) { it.id }
         return decision.result
@@ -260,6 +265,7 @@ internal fun assertSameLive(expected: FinanceSnapshot, actual: FinanceSnapshot) 
         expected.transactions.map { it.value }.sortedBy { it.id },
         live.transactions.map { it.value }.sortedBy { it.id },
     )
+    assertEquals(expected.tags.map { it.value }.sortedBy { it.id }, live.tags.map { it.value }.sortedBy { it.id })
 }
 
 internal fun readFiles(zip: ByteArray): Map<ExchangeFile, List<List<String>>> =

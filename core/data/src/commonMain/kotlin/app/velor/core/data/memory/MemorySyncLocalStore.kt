@@ -29,11 +29,14 @@ internal class MemorySyncLocalStore(
 
     override suspend fun readPending(limit: Int, skip: Set<String>): PendingBatch = storage.read { data ->
         val categories = data.categories.pending(limit, skip)
-        val accounts = data.accounts.pending(limit - categories.size, skip)
-        val series = data.series.pending(limit - categories.size - accounts.size, skip)
-        val transactions = data.transactions.pending(limit - categories.size - accounts.size - series.size, skip)
+        val tags = data.tags.pending(limit - categories.size, skip)
+        val accounts = data.accounts.pending(limit - categories.size - tags.size, skip)
+        val series = data.series.pending(limit - categories.size - tags.size - accounts.size, skip)
+        val transactions =
+            data.transactions.pending(limit - categories.size - tags.size - accounts.size - series.size, skip)
         PendingBatch(
             categories = categories.map { it.toSyncRecord() },
+            tags = tags.map { it.toSyncRecord() },
             accounts = accounts.map { it.toSyncRecord() },
             series = series.map { it.toSyncRecord() },
             transactions = transactions.map { it.toSyncRecord() },
@@ -41,17 +44,19 @@ internal class MemorySyncLocalStore(
     }
 
     override fun observePendingCount(): Flow<Int> = storage.observe {
-        it.categories.pendingCount + it.accounts.pendingCount + it.series.pendingCount + it.transactions.pendingCount
+        it.categories.pendingCount + it.tags.pendingCount + it.accounts.pendingCount + it.series.pendingCount +
+            it.transactions.pendingCount
     }
 
     override fun observePendingIds(): Flow<PendingIds> =
-        storage.observe { Triple(it.categories, it.accounts, it.transactions) }
-            .map { (categories, accounts, transactions) ->
-                PendingIds(categories.pendingIds, accounts.pendingIds, transactions.pendingIds)
+        storage.observe { listOf(it.categories, it.accounts, it.transactions, it.tags) }
+            .map { (categories, accounts, transactions, tags) ->
+                PendingIds(categories.pendingIds, accounts.pendingIds, transactions.pendingIds, tags.pendingIds)
             }
 
     override fun observePendingStamp(): Flow<Long> = storage.observe {
-        it.categories.pendingStamp + it.accounts.pendingStamp + it.series.pendingStamp + it.transactions.pendingStamp
+        it.categories.pendingStamp + it.tags.pendingStamp + it.accounts.pendingStamp + it.series.pendingStamp +
+            it.transactions.pendingStamp
     }
 
     override suspend fun confirmSent(owner: StorageOwner, rows: SentRows, cursor: CursorAdvance?): Int? =
@@ -65,6 +70,7 @@ internal class MemorySyncLocalStore(
                         change { cleared += sent.count { confirm(it) } }
                     val next = data.copy(
                         categories = data.categories.confirmed(rows.categories),
+                        tags = data.tags.confirmed(rows.tags),
                         accounts = data.accounts.confirmed(rows.accounts),
                         series = data.series.confirmed(rows.series),
                         transactions = data.transactions.confirmed(rows.transactions),
@@ -114,6 +120,7 @@ internal class MemorySyncLocalStore(
 
     private fun MemoryData.snapshotOf(ids: SyncIds) = SyncSnapshot(
         categories = ids.categories.mapNotNull { categories.find(it)?.toSyncRecord() },
+        tags = ids.tags.mapNotNull { tags.find(it)?.toSyncRecord() },
         accounts = ids.accounts.mapNotNull { accounts.find(it)?.toSyncRecord() },
         series = ids.series.mapNotNull { series.find(it)?.toSyncRecord() },
         transactions = ids.transactions.mapNotNull { transactions.find(it)?.toSyncRecord() },
@@ -121,6 +128,7 @@ internal class MemorySyncLocalStore(
 
     private fun MemoryData.written(writes: ServerWrites) = copy(
         categories = categories.written(writes.categories),
+        tags = tags.written(writes.tags),
         accounts = accounts.written(writes.accounts),
         series = series.written(writes.series),
         transactions = transactions.written(writes.transactions),

@@ -55,6 +55,8 @@ import app.velor.core.domain.repository.UserDataEraser
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
 import app.velor.core.router.navkey.categories.CategoryEditNavKey
 import app.velor.core.router.navkey.insights.CategoryInsightNavKey
+import app.velor.core.router.navkey.tags.TagEditNavKey
+import app.velor.core.router.navkey.tags.TagReportNavKey
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.security.biometric.BiometricAvailabilityProvider
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
@@ -166,6 +168,8 @@ class WasmModulesResolutionTest {
                             AccountEditNavKey(),
                             CategoryEditNavKey(),
                             CategoryInsightNavKey("id"),
+                            TagEditNavKey(),
+                            TagReportNavKey("id"),
                             SavedStateHandle(),
                         )
                     },
@@ -188,6 +192,9 @@ class WasmModulesResolutionTest {
         "LedgerViewModel",
         "RootViewModel",
         "SyncViewModel",
+        "TagEditViewModel",
+        "TagReportViewModel",
+        "TagsViewModel",
         "TransactionDetailViewModel",
         "TransactionEditViewModel",
     )

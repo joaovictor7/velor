@@ -1195,6 +1195,177 @@
       "title": "Editar parcela · aplicar a",
       "is_interactive": true,
       "page": "web"
+    },
+    "DetalheTags.dc.html": {
+      "x": 5640,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Detalhe · com tags",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "LancarTags.dc.html": {
+      "x": 10810,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · com tags",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagsSeletor.dc.html": {
+      "x": 11280,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · escolher tags",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagsCriar.dc.html": {
+      "x": 11750,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · criar tag",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagsSeletorVazio.dc.html": {
+      "x": 12220,
+      "y": 4656,
+      "w": 390,
+      "h": 844,
+      "title": "Lançar · nenhuma tag",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "AnalisesTags.dc.html": {
+      "x": 4230,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Análises · acesso às tags",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagDetalhe.dc.html": {
+      "x": 4700,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagDetalheLista.dc.html": {
+      "x": 5170,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag · lançamentos por vir",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagMoedas.dc.html": {
+      "x": 5640,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag · várias moedas",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagVazia.dc.html": {
+      "x": 6110,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag · sem lançamentos",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagDetalheEscuro.dc.html": {
+      "x": 6580,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag · escuro",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoTag.dc.html": {
+      "x": 7050,
+      "y": 5820,
+      "w": 390,
+      "h": 844,
+      "title": "Tag · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "Tags.dc.html": {
+      "x": 3760,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Tags",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagNova.dc.html": {
+      "x": 4230,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Tags · nova tag",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagExcluir.dc.html": {
+      "x": 4700,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Tags · excluir",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "TagsVazio.dc.html": {
+      "x": 5170,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Tags · nenhuma tag",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoTags.dc.html": {
+      "x": 5640,
+      "y": 8148,
+      "w": 390,
+      "h": 844,
+      "title": "Tags · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "WebDetalheTags.dc.html": {
+      "x": 2624,
+      "y": 2440,
+      "w": 1440,
+      "h": 900,
+      "title": "Detalhe · com tags",
+      "is_interactive": true,
+      "page": "web"
+    },
+    "WebLancarTags.dc.html": {
+      "x": 7600,
+      "y": 3660,
+      "w": 1440,
+      "h": 900,
+      "title": "Lançar · escolher tags",
+      "is_interactive": true,
+      "page": "web"
     }
   },
   "createdOnFiles": {
@@ -1262,7 +1433,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 5720,
+      "w": 6190,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -1271,7 +1442,7 @@
       "kind": "section",
       "x": -80,
       "y": 4576,
-      "w": 10890,
+      "w": 12770,
       "h": 1004,
       "name": "5 · Lançar",
       "page": "celular"
@@ -1280,7 +1451,7 @@
       "kind": "section",
       "x": -80,
       "y": 5740,
-      "w": 4310,
+      "w": 7600,
       "h": 1004,
       "name": "6 · Análises",
       "page": "celular"
@@ -1298,7 +1469,7 @@
       "kind": "section",
       "x": -80,
       "y": 8068,
-      "w": 3840,
+      "w": 6190,
       "h": 1004,
       "name": "8 · Ajustes",
       "page": "celular"
@@ -1334,7 +1505,7 @@
       "kind": "section",
       "x": -80,
       "y": 2360,
-      "w": 2704,
+      "w": 4224,
       "h": 1060,
       "name": "4 · Extrato",
       "page": "web"
@@ -1343,7 +1514,7 @@
       "kind": "section",
       "x": -80,
       "y": 3580,
-      "w": 7680,
+      "w": 9200,
       "h": 1060,
       "name": "5 · Lançar",
       "page": "web"
@@ -1563,7 +1734,26 @@
     "EditarEscuro.dc.html",
     "CarregandoEditar.dc.html",
     "WebEditar.dc.html",
-    "WebEditarAlcance.dc.html"
+    "WebEditarAlcance.dc.html",
+    "DetalheTags.dc.html",
+    "LancarTags.dc.html",
+    "TagsSeletor.dc.html",
+    "TagsCriar.dc.html",
+    "TagsSeletorVazio.dc.html",
+    "AnalisesTags.dc.html",
+    "TagDetalhe.dc.html",
+    "TagDetalheLista.dc.html",
+    "TagMoedas.dc.html",
+    "TagVazia.dc.html",
+    "TagDetalheEscuro.dc.html",
+    "CarregandoTag.dc.html",
+    "Tags.dc.html",
+    "TagNova.dc.html",
+    "TagExcluir.dc.html",
+    "TagsVazio.dc.html",
+    "CarregandoTags.dc.html",
+    "WebDetalheTags.dc.html",
+    "WebLancarTags.dc.html"
   ],
   "pages": [
     {

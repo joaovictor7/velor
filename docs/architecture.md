@@ -84,12 +84,12 @@ feature/
 | `feature:login` | `WelcomeNavKey`, `SignInNavKey`, `SignUpNameNavKey`, `SignUpPasswordNavKey`, `CheckEmailNavKey`, `ConsentNavKey`, `UnavailableNavKey` e `DevServerNavKey` (`isOverrideAllowed`); avisos por `Messenger<LoginMessage>`; `LoginLayout` (herói curto com VELOR, barra de 3 passos e título, que no compacto rola junto com o formulário, e `footer` para as ações finais; no largo, timeline e gráfico à esquerda e formulário à direita), `KeepSignedInRow` (só na Web), `LastAccessPreview` (até 5 lançamentos em qualquer largura) e `LastAccessViewModel` (último acesso via `LastAccessSnapshotRepository`, seção 20; sem resumo guardado mostra um exemplo fixo) |
 | `feature:root` | `RootScreen`: `AppScaffold` com barra inferior, botão de lançar, destinos provisórios e estados do banco (seção 22) |
 | `feature:accounts` | Aba Contas (`AccountsNavKey`), detalhe (`AccountDetailNavKey`) e formulário (`AccountEditNavKey`): lista com totais, saldo e previsto, ajuste de saldo no detalhe, arquivar e excluir com Desfazer na edição (seção 22) |
-| `feature:categories` | Lista por fluxo (`CategoriesNavKey`) e formulário de criar, editar e excluir (`CategoryEditNavKey`), aberta por Ajustes (seção 22) |
+| `feature:categories` | Lista por fluxo (`CategoriesNavKey`) e formulário de criar, editar e excluir (`CategoryEditNavKey`), aberta por Ajustes (seção 22); tela Tags (`TagsNavKey`) e formulário de tag (`TagEditNavKey`) |
 | `feature:home` | Aba Início (`HomeNavKey`, `HomeTabNavGraph`), só com banco (seção 26) |
 | `feature:settings` | `SettingsScreen` (seção 22) |
 | `feature:transactions` | Lançar (`TransactionEditNavKey`, seção 23), Extrato (`LedgerTabNavKey` e `LedgerNavKey`) e detalhe do lançamento (`TransactionDetailNavKey`), seções 24 e 25 |
 | `feature:profile` | `ProfileScreen` e as folhas de nome, e-mail, senha, redefinição e exclusão (seção 28) |
-| `feature:insights` | Aba Análises (`InsightsTabNavKey`), a mesma tela com voltar (`InsightsNavKey`) e o detalhe da categoria (`CategoryInsightNavKey`), seção 29; o nome evita `feature:analytics`, que se confunde com `core:analytic` |
+| `feature:insights` | Aba Análises (`InsightsTabNavKey`), a mesma tela com voltar (`InsightsNavKey`), o detalhe da categoria (`CategoryInsightNavKey`) e o relatório da tag (`TagReportNavKey`), seção 29; o nome evita `feature:analytics`, que se confunde com `core:analytic` |
 | `shared` | `App()`, `MainScreen`, `MainViewModel`, `GetAppThemeUseCase`, `sharedModules`, `platformModules`, `initKoin`, `initApp` |
 
 Dependências entre módulos usam os accessors tipados (`projects.core.data`). Quando uma API pública de um módulo expõe tipos de outro, a dependência é `api`.

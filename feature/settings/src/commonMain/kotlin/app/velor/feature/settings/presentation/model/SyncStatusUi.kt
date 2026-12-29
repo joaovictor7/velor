@@ -15,7 +15,7 @@ import kotlinx.datetime.toLocalDateTime
 
 internal data class LastSync(val date: LocalDate, val hour: Int, val minute: Int, val today: Boolean)
 
-internal enum class PendingKind { Entries, Accounts, Categories }
+internal enum class PendingKind { Entries, Accounts, Categories, Tags }
 
 internal data class PendingItem(val kind: PendingKind, val count: Int)
 
@@ -33,6 +33,7 @@ internal data class SyncStatusUi(
             PendingItem(PendingKind.Entries, byType.entries),
             PendingItem(PendingKind.Accounts, byType.accounts),
             PendingItem(PendingKind.Categories, byType.categories),
+            PendingItem(PendingKind.Tags, byType.tags),
         ).filter { it.count > 0 }
 }
 

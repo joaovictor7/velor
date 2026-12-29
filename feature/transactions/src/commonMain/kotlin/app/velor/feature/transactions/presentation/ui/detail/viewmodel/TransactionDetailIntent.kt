@@ -23,6 +23,10 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.edit()
     }
 
+    data class OpenTag(private val tagId: String) : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.openTag(tagId)
+    }
+
     data object Duplicate : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.duplicate()
     }

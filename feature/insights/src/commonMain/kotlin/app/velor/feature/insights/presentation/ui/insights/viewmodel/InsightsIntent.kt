@@ -62,6 +62,10 @@ internal sealed interface InsightsIntent : Intent<InsightsIntentReceiver> {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.clearFilters()
     }
 
+    data object OpenTags : InsightsIntent {
+        override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.openTags()
+    }
+
     data class OpenCategory(private val id: String) : InsightsIntent {
         override fun execute(intentReceiver: InsightsIntentReceiver) = intentReceiver.openCategory(id)
     }

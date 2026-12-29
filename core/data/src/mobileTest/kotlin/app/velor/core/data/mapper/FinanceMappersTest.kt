@@ -6,6 +6,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.LocalDate
@@ -55,7 +56,9 @@ class FinanceMappersTest {
         )
         val crossCurrency = transfer.copy(id = "t3", counterAmountCents = 97)
 
-        listOf(installment, occurrence, transfer, crossCurrency).forEach { assertEquals(it, it.toEntity().toDomain()) }
+        val tagged = installment.copy(id = "t4", tagIds = listOf("g2", "g1"))
+
+        listOf(installment, occurrence, transfer, crossCurrency, tagged).forEach { assertEquals(it, it.toEntity().toDomain()) }
     }
 
     @Test
@@ -71,6 +74,15 @@ class FinanceMappersTest {
         )
         val byHand = installments.copy(id = "s3", autoSettle = false)
 
-        listOf(installments, monthly, byHand).forEach { assertEquals(it, it.toEntity().toDomain()) }
+        val tagged = installments.copy(id = "s4", tagIds = listOf("g2", "g1"))
+
+        listOf(installments, monthly, byHand, tagged).forEach { assertEquals(it, it.toEntity().toDomain()) }
+    }
+
+    @Test
+    fun `GIVEN a tag WHEN mapping to entity and back THEN nothing changes`() {
+        val tag = Tag("g1", "Viagem", created, updated)
+
+        assertEquals(tag, tag.toEntity().toDomain())
     }
 }

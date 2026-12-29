@@ -9,6 +9,7 @@ import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.InstallmentStart
@@ -35,7 +36,9 @@ import kotlinx.datetime.yearMonth
 
 internal enum class EntryStatus { Loading, Ready, NoAccounts, NotFound, NotEditable, Failed }
 
-internal enum class EntryPicker { Category, Account, From, To, Installments, Day, Scope }
+internal enum class EntryPicker { Category, Account, From, To, Installments, Day, Scope, Tags }
+
+internal enum class TagProblem { Limit, CreateFailed }
 
 private const val CATEGORY_TILE_LIMIT = 8
 private const val CATEGORY_LEAD_FROM = 4
@@ -142,6 +145,10 @@ internal data class TransactionEditUiState(
     val categoryLeadId: String? = null,
     val categoryStripVersion: Int = 0,
     val categoryQuery: String = "",
+    val tags: List<Tag> = emptyList(),
+    val tagQuery: String = "",
+    val tagProblem: TagProblem? = null,
+    val creatingTag: Boolean = false,
     val ledger: Ledger? = null,
     val payment: OccurrencePayment? = null,
     val payable: Boolean = false,
@@ -186,6 +193,23 @@ internal data class TransactionEditUiState(
         }
 
     val showsSignedAmount get() = isAdjustment
+
+    val chosenTags get() = tags.filter { it.id in form.tagIds }
+
+    val tagLimitReached get() = chosenTags.size >= FinanceLimits.MAX_TAGS_PER_ITEM
+
+    val pickerTags: List<Tag>
+        get() {
+            val query = tagQuery.trim().foldForSearch()
+            return tags.filter { query in it.name.foldForSearch() }
+        }
+
+    val creatableTagName: String?
+        get() {
+            val name = tagQuery.trim()
+            val folded = name.foldForSearch()
+            return name.takeIf { it.isNotEmpty() && tags.none { tag -> tag.name.foldForSearch() == folded } }
+        }
 
     val selectableAccounts get() = accounts.filterNot { it.archived }
 

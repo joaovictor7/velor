@@ -46,4 +46,9 @@ sealed interface FinanceError {
     data object PaymentDateRequired : FinanceError
     data object AmountTooLarge : FinanceError
     data object NoChange : FinanceError
+    data object TooManyTags : FinanceError
+    data object DuplicateTag : FinanceError
+    data object UnexpectedTags : FinanceError
+    data object DuplicateTagName : FinanceError
+    data object TagNotFound : FinanceError
 }

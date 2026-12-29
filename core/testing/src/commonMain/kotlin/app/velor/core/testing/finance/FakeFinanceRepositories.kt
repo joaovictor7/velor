@@ -4,21 +4,23 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.InstitutionCatalog
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.InstallmentSettlementChange
 import app.velor.core.domain.finance.rule.SeriesWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
@@ -112,6 +114,8 @@ class FakeFinancialTransactionRepository(initial: List<FinancialTransaction> = e
         stored.any { it.accountId == accountId || it.counterAccountId == accountId }
 
     override suspend fun countByCategory(categoryId: String) = stored.count { it.categoryId == categoryId }
+
+    override suspend fun countByTag(tagId: String) = stored.count { tagId in it.tagIds }
 
     override suspend fun upsert(transaction: FinancialTransaction) {
         failure?.let { throw it }
@@ -232,6 +236,37 @@ class FakeCategoryRepository(initial: List<Category> = emptyList()) : CategoryRe
         snapshot.update {
             it.copy(rows = it.rows + categories.filter { c -> c.id !in it.rows }.associateBy { c -> c.id })
         }
+    }
+
+    override suspend fun delete(id: String, deletedAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted + id) }
+    }
+
+    override suspend fun restore(id: String, restoredAt: Instant) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(deleted = it.deleted - id) }
+    }
+}
+
+class FakeTagRepository(initial: List<Tag> = emptyList()) : TagRepository {
+    private data class Snapshot(val rows: Map<String, Tag>, val deleted: Set<String>) {
+        val visible get() = rows.values.filter { it.id !in deleted }
+    }
+
+    private val snapshot = MutableStateFlow(Snapshot(initial.associateBy { it.id }, emptySet()))
+
+    var failure: Throwable? = null
+
+    val stored: List<Tag> get() = snapshot.value.visible
+
+    override fun observeAll(): Flow<List<Tag>> = snapshot.map { it.visible }
+
+    override suspend fun get(id: String) = snapshot.value.let { it.rows[id]?.takeIf { _ -> id !in it.deleted } }
+
+    override suspend fun upsert(tag: Tag) {
+        failure?.let { throw it }
+        snapshot.update { it.copy(rows = it.rows + (tag.id to tag)) }
     }
 
     override suspend fun delete(id: String, deletedAt: Instant) {

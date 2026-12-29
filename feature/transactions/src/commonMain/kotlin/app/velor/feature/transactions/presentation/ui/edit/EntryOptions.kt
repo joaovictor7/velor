@@ -91,6 +91,7 @@ internal fun EntryOptionsRow(
             hasSecond -> second(Modifier.fillMaxWidth())
         }
         if (showOutOfTotals) {
+            TagsField(uiState = uiState, onExecuteIntent = onExecuteIntent)
             CheckField(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.tx_out_of_calc),

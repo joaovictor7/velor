@@ -32,4 +32,25 @@
     <string name="category_message_deleted">Category deleted</string>
     <string name="category_message_delete_blocked">This category cannot be deleted.</string>
     <string name="category_message_failed">Could not finish. Try again.</string>
+    <string name="tags_title">Tags</string>
+    <string name="tags_new">New tag</string>
+    <string name="tags_empty_title">No tags yet</string>
+    <string name="tags_empty_text">Tag the entries of a trip, a renovation or an event and see what it cost.</string>
+    <string name="tags_error_title">Could not load your tags</string>
+    <string name="tags_error_text">Try again in a moment.</string>
+    <string name="tag_not_found">This tag no longer exists.</string>
+    <string name="tag_edit_title_new">New tag</string>
+    <string name="tag_edit_title_edit">Edit tag</string>
+    <string name="tag_edit_name_placeholder">E.g.: France trip 2026</string>
+    <string name="tag_edit_duplicate">You already have a tag with this name.</string>
+    <string name="tag_edit_error_generic">Could not save. Try again.</string>
+    <string name="tag_delete">Delete tag</string>
+    <string name="tag_delete_note">The entries stay in the app, without the tag.</string>
+    <string name="tag_delete_title">Delete this tag?</string>
+    <string name="tag_delete_text_none">No entry uses this tag. You can undo it right after.</string>
+    <string name="tag_delete_text_one">It is removed from 1 entry, which stays in the app. You can undo it right after.</string>
+    <string name="tag_delete_text_many">It is removed from %1$d entries, which stay in the app. You can undo it right after.</string>
+    <string name="tag_delete_confirm">Delete</string>
+    <string name="tag_message_deleted">Tag deleted</string>
+    <string name="tag_message_failed">Could not finish. Try again.</string>
 </resources>

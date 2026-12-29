@@ -39,6 +39,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -54,13 +55,6 @@ import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -75,6 +69,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.SaveTagUseCase
 
 class TransactionEditViewModelTest : BaseTest() {
 
@@ -125,15 +128,29 @@ class TransactionEditViewModelTest : BaseTest() {
             awaitFirstSync = awaitFirstSync,
         ),
         seriesRepository = seriesRepository,
-        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock),
+        saveTransaction = SaveTransactionUseCase(transactions, accounts, categories, clock, tags = FakeTagRepository()),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
-        createSeries = CreateSeriesUseCase(seriesRepository, accounts, categories, clock, ids),
+        createSeries = CreateSeriesUseCase(
+            seriesRepository, accounts, categories, clock, ids, tags = FakeTagRepository(),
+        ),
         undoCreateSeries = UndoCreateSeriesUseCase(seriesRepository, transactions, clock),
-        editSeries = EditSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, categories, clock),
-        convertToSeries = ConvertToSeriesUseCase(seriesRepository, transactions, accounts, categories, clock, SequentialIdGenerator()),
+        editSeries = EditSeriesOccurrenceUseCase(
+            seriesRepository, transactions, accounts, categories, clock, tags = FakeTagRepository(),
+        ),
+        convertToSeries = ConvertToSeriesUseCase(
+            seriesRepository,
+            transactions,
+            accounts,
+            categories,
+            clock,
+            SequentialIdGenerator(),
+            tags = FakeTagRepository(),
+        ),
         editAdjustment = EditBalanceAdjustmentUseCase(transactions, clock),
         undoSeries = UndoSeriesChangeUseCase(seriesRepository, clock),
         formFactory = EntryFormFactory(GetDefaultEntryAccountUseCase(accounts, transactions)),
+        observeTags = ObserveTagsUseCase(FakeTagRepository()),
+        saveTag = SaveTagUseCase(FakeTagRepository(), clock, ids),
         messenger = messenger,
         clock = clock,
         ids = ids,

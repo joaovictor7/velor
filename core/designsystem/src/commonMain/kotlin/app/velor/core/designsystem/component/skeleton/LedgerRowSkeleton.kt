@@ -29,16 +29,12 @@ private val titleFractions = listOf(0.58f, 0.44f, 0.66f, 0.5f, 0.38f, 0.62f, 0.4
 private val metaFractions = listOf(0.34f, 0.28f, 0.4f, 0.22f, 0.31f, 0.36f, 0.26f)
 private val amountWidths = listOf(64.dp, 72.dp, 56.dp, 80.dp, 60.dp, 70.dp, 52.dp)
 
-/**
- * [index] picks one of seven width presets, so a list of skeleton rows does not look uniform. The shape follows
- * `LedgerRow`: mark, title, supporting line with a small logo, amount and the free pay
- * column; [divider] false drops the line under the row.
- */
 @Composable
 fun LedgerRowSkeleton(
     modifier: Modifier = Modifier,
     index: Int = 0,
     divider: Boolean = true,
+    showPaidMark: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -68,8 +64,10 @@ fun LedgerRowSkeleton(
                 }
                 SkeletonBox(width = amountWidths[index.mod(amountWidths.size)], height = amountHeight)
             }
-            Box(modifier = Modifier.size(payColumn), contentAlignment = Alignment.Center) {
-                SkeletonCircle(size = payCircle)
+            if (showPaidMark) {
+                Box(modifier = Modifier.size(payColumn), contentAlignment = Alignment.Center) {
+                    SkeletonCircle(size = payCircle)
+                }
             }
         }
         if (divider) Divider()
@@ -82,7 +80,7 @@ private fun Preview() {
     VelorTheme {
         ShimmerProvider {
             Column {
-                repeat(4) { LedgerRowSkeleton(index = it) }
+                repeat(4) { LedgerRowSkeleton(index = it, showPaidMark = it < 2) }
             }
         }
     }

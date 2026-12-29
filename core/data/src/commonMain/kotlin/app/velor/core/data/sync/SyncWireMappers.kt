@@ -7,13 +7,14 @@ import app.velor.contract.sync.SyncCategoryChange
 import app.velor.contract.sync.SyncCategoryRecord
 import app.velor.contract.sync.SyncEntity
 import app.velor.contract.sync.SyncIgnoredReason
-import app.velor.contract.sync.SyncItemResult as WireResult
 import app.velor.contract.sync.SyncPreferencesChange
 import app.velor.contract.sync.SyncPullResponse
 import app.velor.contract.sync.SyncPushRequest
 import app.velor.contract.sync.SyncRowStatus
 import app.velor.contract.sync.SyncSeriesChange
 import app.velor.contract.sync.SyncSeriesRecord
+import app.velor.contract.sync.SyncTagChange
+import app.velor.contract.sync.SyncTagRecord
 import app.velor.contract.sync.SyncTransactionChange
 import app.velor.contract.sync.SyncTransactionRecord
 import app.velor.core.domain.finance.model.AccountKind
@@ -22,6 +23,7 @@ import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.sync.FieldProblem
@@ -36,6 +38,7 @@ import app.velor.core.domain.finance.sync.SyncRemoteException
 import app.velor.core.domain.finance.sync.SyncTable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import app.velor.contract.sync.SyncItemResult as WireResult
 import kotlin.time.Instant
 
 internal const val SYNC_SCHEMA_VERSION = 2
@@ -52,6 +55,18 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
             flow = item.flow.name,
             systemKey = item.systemKey,
             icon = item.icon,
+            createdAt = item.createdAt.toEpochMilliseconds(),
+            updatedAt = item.updatedAt.toEpochMilliseconds(),
+            deletedAt = change.deletedAt?.toEpochMilliseconds(),
+            baseVersion = change.baseVersion,
+            generated = change.generated,
+        )
+    },
+    tags = tags.map { change ->
+        val item = change.value
+        SyncTagChange(
+            id = item.id,
+            name = item.name,
             createdAt = item.createdAt.toEpochMilliseconds(),
             updatedAt = item.updatedAt.toEpochMilliseconds(),
             deletedAt = change.deletedAt?.toEpochMilliseconds(),
@@ -89,6 +104,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
             description = item.description,
             accountId = item.accountId,
             categoryId = item.categoryId,
+            tagIds = item.tagIds,
             excludedFromTotals = item.excludedFromTotals,
             amountCents = item.amountCents,
             currency = item.currency,
@@ -116,6 +132,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
             counterAccountId = item.counterAccountId,
             counterAmountCents = item.counterAmountCents,
             categoryId = item.categoryId,
+            tagIds = item.tagIds,
             currency = item.currency,
             description = item.description,
             excludedFromTotals = item.excludedFromTotals,
@@ -139,6 +156,7 @@ internal fun SyncPush.toRequest() = SyncPushRequest(
 internal fun WireResult.toDomain() = SyncItemResult(
     table = when (entity) {
         SyncEntity.CATEGORY -> SyncTable.CATEGORY
+        SyncEntity.TAG -> SyncTable.TAG
         SyncEntity.ACCOUNT -> SyncTable.ACCOUNT
         SyncEntity.SERIES -> SyncTable.SERIES
         SyncEntity.TRANSACTION -> SyncTable.TRANSACTION
@@ -167,6 +185,7 @@ private fun FieldErrorDto.toDomain() = FieldProblem(field, code)
 
 internal fun SyncPullResponse.toDomain() = SyncPage(
     categories = categories.map { it.toDomain() },
+    tags = tags.map { it.toDomain() },
     accounts = accounts.map { it.toDomain() },
     series = series.map { it.toDomain() },
     transactions = transactions.map { it.toDomain() },
@@ -188,6 +207,12 @@ private fun SyncCategoryRecord.toDomain() = ServerRecord(
         updatedAt = instant(updatedAt),
         icon = icon,
     ),
+    deletedAt = deletedAt?.let(::instant),
+    version = version,
+)
+
+private fun SyncTagRecord.toDomain() = ServerRecord(
+    value = Tag(id = id, name = name, createdAt = instant(createdAt), updatedAt = instant(updatedAt)),
     deletedAt = deletedAt?.let(::instant),
     version = version,
 )
@@ -220,6 +245,7 @@ private fun SyncSeriesRecord.toDomain() = ServerRecord(
         description = description,
         accountId = accountId,
         categoryId = categoryId,
+        tagIds = tagIds,
         excludedFromTotals = excludedFromTotals,
         amountCents = amountCents,
         currency = currency,
@@ -246,6 +272,7 @@ private fun SyncTransactionRecord.toDomain() = ServerRecord(
         counterAccountId = counterAccountId,
         counterAmountCents = counterAmountCents,
         categoryId = categoryId,
+        tagIds = tagIds,
         currency = currency,
         description = description,
         excludedFromTotals = excludedFromTotals,

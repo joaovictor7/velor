@@ -26,6 +26,7 @@ import app.velor.core.domain.finance.exchange.ImportIssueReason
 import app.velor.feature.settings.resources.Res
 import app.velor.feature.settings.resources.exchange_accounts
 import app.velor.feature.settings.resources.exchange_categories
+import app.velor.feature.settings.resources.exchange_tags
 import app.velor.feature.settings.resources.exchange_series
 import app.velor.feature.settings.resources.exchange_transactions
 import app.velor.feature.settings.resources.import_problems_shown
@@ -163,6 +164,7 @@ internal fun IssueList(issues: List<ImportIssue>, total: Int) {
 internal fun ExchangeFile.label(): StringResource = when (this) {
     ExchangeFile.ACCOUNTS -> Res.string.exchange_accounts
     ExchangeFile.CATEGORIES -> Res.string.exchange_categories
+    ExchangeFile.TAGS -> Res.string.exchange_tags
     ExchangeFile.TRANSACTIONS -> Res.string.exchange_transactions
     ExchangeFile.SERIES -> Res.string.exchange_series
 }
@@ -190,7 +192,7 @@ internal fun ImportIssueReason.message(): StringResource = when (this) {
     ImportIssueReason.InvalidText -> Res.string.issue_invalid_text
     ImportIssueReason.AmountOutOfRange, ImportIssueReason.DateOutOfRange -> Res.string.issue_out_of_range
     ImportIssueReason.BrokenRule -> Res.string.issue_broken_rule
-    ImportIssueReason.UnknownAccount, ImportIssueReason.UnknownSeries ->
+    ImportIssueReason.UnknownAccount, ImportIssueReason.UnknownSeries, ImportIssueReason.UnknownTag ->
         Res.string.issue_unknown_reference
     ImportIssueReason.CategoryFlowMismatch -> Res.string.issue_flow
     ImportIssueReason.CategoryFlowInUse -> Res.string.issue_flow_in_use

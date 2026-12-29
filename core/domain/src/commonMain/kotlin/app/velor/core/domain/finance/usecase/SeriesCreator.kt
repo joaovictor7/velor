@@ -9,11 +9,13 @@ import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.model.failure
 import app.velor.core.domain.finance.model.flatMap
+import app.velor.core.domain.finance.model.mergeTagIds
 import app.velor.core.domain.finance.model.success
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
 import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.SeriesWrite
@@ -28,11 +30,8 @@ internal class SeriesCreator(
     private val categories: CategoryRepository,
     private val clock: FinanceClock,
     private val ids: IdGenerator,
+    private val tags: TagRepository,
 ) {
-    /**
-     * The write that creates [draft]. With [stored], that saved entry becomes the first transaction: same id and
-     * creation time. Nothing is written here.
-     */
     suspend fun plan(draft: SeriesDraft, stored: FinancialTransaction?): FinanceResult<SeriesWrite> {
         val flow = draft.type.entryCategoryFlow() ?: return FinanceError.InvalidSeriesLink.failure()
         if (draft.kind == SeriesKind.INSTALLMENT && draft.type != TransactionType.EXPENSE) {
@@ -62,12 +61,15 @@ internal class SeriesCreator(
         }
         val nextStatement = start?.onNextStatement == true
         val autoSettle = start?.paidByHand != true
+        val storedTagIds = stored?.tagIds.orEmpty()
+        val hiddenTagIds = tags.hiddenAmong(draft.tagIds + storedTagIds)
         val template = TransactionSeries(
             id = draft.id,
             kind = draft.kind,
             description = draft.description,
             accountId = draft.accountId,
             categoryId = draft.categoryId,
+            tagIds = mergeTagIds(draft.tagIds, storedTagIds, hiddenTagIds),
             excludedFromTotals = draft.excludedFromTotals,
             amountCents = signedEntryAmount(draft.type, draft.amountMagnitudeCents),
             currency = account.currency,

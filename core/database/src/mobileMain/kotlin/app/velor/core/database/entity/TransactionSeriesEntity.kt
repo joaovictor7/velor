@@ -24,4 +24,5 @@ data class TransactionSeriesEntity(
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
     val version: Long = 0,
     @ColumnInfo(name = "pending_seq") val pendingSeq: Long = 0,
+    @ColumnInfo(name = "tag_ids") val tagIds: String = "",
 )

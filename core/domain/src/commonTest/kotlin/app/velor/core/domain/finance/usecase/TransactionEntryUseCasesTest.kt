@@ -1,6 +1,5 @@
 package app.velor.core.domain.finance.usecase
 
-import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
@@ -11,6 +10,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.defaultEntryAccountId
 import app.velor.core.domain.finance.rule.resolveCategory
 import app.velor.core.domain.finance.transaction
@@ -18,6 +18,7 @@ import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
 import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -40,7 +41,7 @@ class TransactionEntryUseCasesTest {
     )
     private val transactions = FakeFinancialTransactionRepository()
     private val clock = FakeFinanceClock(today = TODAY, now = NOW)
-    private val save = SaveTransactionUseCase(transactions, accounts, categories, clock)
+    private val save = SaveTransactionUseCase(transactions, accounts, categories, clock, tags = FakeTagRepository())
     private val undo = UndoSaveTransactionUseCase(transactions, clock)
 
     private fun draft(

@@ -38,6 +38,9 @@ internal class FinancialTransactionRepositoryImpl(
     override suspend fun countByCategory(categoryId: String): Int =
         databases.use { it.transactionDao().countByCategory(categoryId) }
 
+    override suspend fun countByTag(tagId: String): Int =
+        databases.use { it.transactionDao().countByTag(tagId) }
+
     override suspend fun upsert(transaction: FinancialTransaction) =
         databases.use { it.transactionDao().upsert(transaction.toEntity()) }
 

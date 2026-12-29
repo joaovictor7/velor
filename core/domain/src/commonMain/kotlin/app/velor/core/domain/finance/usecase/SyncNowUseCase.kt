@@ -46,11 +46,6 @@ class RejectedItem(val table: SyncTable, val id: String?, val problems: List<Fie
     override fun toString() = "RejectedItem(table=$table, problems=${problems.map { it.field + ":" + it.code }})"
 }
 
-/**
- * How many local changes wait to be sent. [unsendable] are the ones a run could not send and will not retry on its own:
- * the rows the server refused as invalid. [sendable] is what a new run can still send.
- * [byType] splits the entries, accounts and categories a run can still send.
- */
 data class SyncPending(val total: Int, val unsendable: Int, val byType: PendingByType = PendingByType()) {
     val sendable get() = (total - unsendable).coerceAtLeast(0)
 }
@@ -121,11 +116,6 @@ class SyncNowUseCase(
 
     private class OwnerChangedSignal : RuntimeException()
 
-    /**
-     * The pending changes of the open database, split into what a run can send and what it cannot.
-     * [SyncPending.unsendable] is known only after a run reads the rows, so it starts at zero for each user and is
-     * refreshed by every run.
-     */
     fun observePending(): Flow<SyncPending> = combine(
         store.observePendingCount(),
         store.observePendingIds(),
@@ -139,6 +129,7 @@ class SyncNowUseCase(
                 entries = (ids.transactions - refused).size,
                 accounts = (ids.accounts - refused).size,
                 categories = (ids.categories - refused).size,
+                tags = (ids.tags - refused).size,
             ),
         )
     }
@@ -330,6 +321,7 @@ class SyncNowUseCase(
     ): Confirmation {
         val rows = mapOf(
             SyncTable.CATEGORY to mutableListOf<SentRow>(),
+            SyncTable.TAG to mutableListOf(),
             SyncTable.ACCOUNT to mutableListOf(),
             SyncTable.SERIES to mutableListOf(),
             SyncTable.TRANSACTION to mutableListOf(),
@@ -361,6 +353,7 @@ class SyncNowUseCase(
             accounts = rows.getValue(SyncTable.ACCOUNT),
             series = rows.getValue(SyncTable.SERIES),
             transactions = rows.getValue(SyncTable.TRANSACTION),
+            tags = rows.getValue(SyncTable.TAG),
         )
         return Confirmation(sentRows, preferenceVersion, preferenceInvalid)
     }

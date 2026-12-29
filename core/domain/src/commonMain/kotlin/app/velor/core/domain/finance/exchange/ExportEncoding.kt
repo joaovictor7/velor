@@ -3,6 +3,7 @@ package app.velor.core.domain.finance.exchange
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -33,6 +34,7 @@ internal class Tombstone(
 internal class ExportContent(
     val accounts: List<FinancialAccount>,
     val categories: List<Category>,
+    val tags: List<Tag>,
     val series: List<TransactionSeries>,
     val transactions: List<FinancialTransaction>,
     val tombstones: List<Tombstone>,
@@ -52,11 +54,15 @@ internal fun exportContent(snapshot: FinanceSnapshot): ExportContent {
             null
         }
     }
+    val tagIds = live.tags.mapTo(HashSet()) { it.value.id }
     return ExportContent(
         accounts = live.accounts.map { it.value.cleaned() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
         categories = live.categories.map { it.value.cleaned() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
-        series = live.series.map { it.value.cleaned() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
-        transactions = live.transactions.map { it.value.cleaned() }
+        tags = live.tags.map { it.value.cleaned() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
+        series = live.series.map { it.value.copy(tagIds = it.value.tagIds.filter(tagIds::contains)).cleaned() }
+            .sortedWith(compareBy({ it.createdAt }, { it.id })),
+        transactions = live.transactions
+            .map { it.value.copy(tagIds = it.value.tagIds.filter(tagIds::contains)).cleaned() }
             .sortedWith(compareBy({ it.date }, { it.createdAt }, { it.id })),
         tombstones = tombstones.sortedWith(compareBy({ it.seriesId }, { it.month }, { it.id })),
     )
@@ -87,13 +93,20 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
             ),
         )
     }
+    content.tags.forEach {
+        files.getValue(ExchangeFile.TAGS).appendCsvRow(
+            listOf(version, csvText(it.id), csvText(it.name), it.createdAt.toExchangeText(),
+                it.updatedAt.toExchangeText()),
+        )
+    }
     val transactions = files.getValue(ExchangeFile.TRANSACTIONS)
     content.transactions.forEach {
         transactions.appendCsvRow(
             listOf(
                 version, csvText(it.id), it.type.name, it.amountCents.toString(), it.date.toString(),
                 it.settled.text(), csvText(it.accountId), csvText(it.counterAccountId),
-                csvText(it.categoryId), csvText(it.currency), csvText(it.description), it.excludedFromTotals.text(),
+                csvText(it.categoryId), it.tagIds.toExchangeCell(), csvText(it.currency), csvText(it.description),
+                it.excludedFromTotals.text(),
                 csvText(it.seriesId), it.installmentNumber?.toString().orEmpty(),
                 it.occurrenceMonth?.toString().orEmpty(), it.autoSettle.text(), it.createdAt.toExchangeText(),
                 it.updatedAt.toExchangeText(), "", it.counterAmountCents?.toString().orEmpty(),
@@ -112,7 +125,8 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
         files.getValue(ExchangeFile.SERIES).appendCsvRow(
             listOf(
                 version, csvText(it.id), it.kind.name, csvText(it.description), csvText(it.accountId),
-                csvText(it.categoryId), it.excludedFromTotals.text(), it.amountCents.toString(),
+                csvText(it.categoryId), it.tagIds.toExchangeCell(), it.excludedFromTotals.text(),
+                it.amountCents.toString(),
                 csvText(it.currency), it.installments?.toString().orEmpty(), it.startDate.toString(),
                 it.endDate?.toString().orEmpty(), it.dayOfMonth.toString(), it.createdAt.toExchangeText(),
                 it.updatedAt.toExchangeText(), it.autoSettle.text(),
@@ -128,11 +142,14 @@ internal fun encodeExport(content: ExportContent, today: LocalDate): Pair<Export
         series = content.series.size,
         transactions = content.transactions.size,
         deletedOccurrences = content.tombstones.size,
+        tags = content.tags.size,
     )
     return data to zip
 }
 
-private const val TOMBSTONE_BLANKS_BEFORE_SERIES = 10
+private fun List<String>.toExchangeCell() = csvText(joinToString(FinanceExchange.TAG_ID_SEPARATOR.toString()))
+
+private const val TOMBSTONE_BLANKS_BEFORE_SERIES = 11
 private const val TOMBSTONE_BLANKS_BEFORE_DELETED = 3
 
 internal fun ExportContent.subjectOf(issue: ImportIssue): String? {
@@ -140,6 +157,7 @@ internal fun ExportContent.subjectOf(issue: ImportIssue): String? {
     return when (issue.file) {
         ExchangeFile.ACCOUNTS -> accounts.getOrNull(index)?.name
         ExchangeFile.CATEGORIES -> categories.getOrNull(index)?.name
+        ExchangeFile.TAGS -> tags.getOrNull(index)?.name
         ExchangeFile.SERIES -> series.getOrNull(index)?.description
         ExchangeFile.TRANSACTIONS -> transactions.getOrNull(index)?.description
         null -> null
@@ -155,6 +173,7 @@ internal fun readsBackAs(content: ExportContent, bytes: ByteArray, now: Instant,
         expected.size == actual.size && expected.associateBy(id) == actual.associate { id(it.value) to it.value }
     return same(content.accounts.map { it.clampedTo(now) }, parsed.accounts) { it.id } &&
         same(content.categories.map { it.clampedTo(now) }, parsed.categories) { it.id } &&
+        same(content.tags.map { it.clampedTo(now) }, parsed.tags) { it.id } &&
         same(content.series.map { it.clampedTo(now) }, parsed.series) { it.id } &&
         same(content.transactions.map { it.clampedTo(now) }, parsed.transactions) { it.id } &&
         content.tombstones.size == parsed.tombstones.size &&

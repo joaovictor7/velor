@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.repository.TagRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
 import app.velor.core.domain.finance.rule.OccurrenceEdit
 import app.velor.core.domain.finance.rule.SeriesScope
@@ -19,6 +20,7 @@ class EditSeriesOccurrenceUseCase(
     private val accounts: FinancialAccountRepository,
     private val categories: CategoryRepository,
     clock: FinanceClock,
+    private val tags: TagRepository,
 ) {
     private val runner = SeriesChangeRunner(series, transactions, accounts, clock)
 
@@ -39,6 +41,9 @@ class EditSeriesOccurrenceUseCase(
         if (categoryId != null && categories.get(categoryId)?.flow != context.target.type.entryCategoryFlow()) {
             return@run FinanceError.CategoryNotFound.failure()
         }
+        val hiddenTagIds = edit.tagIds?.let { chosen ->
+            tags.hiddenAmong(chosen + context.series.tagIds + context.members.flatMap { it.tagIds })
+        }.orEmpty()
         planOccurrenceEdit(
             series = context.series,
             transactions = context.members,
@@ -48,6 +53,7 @@ class EditSeriesOccurrenceUseCase(
             accounts = context.accounts,
             today = context.today,
             now = context.now,
+            hiddenTagIds = hiddenTagIds,
         )
     }
 }

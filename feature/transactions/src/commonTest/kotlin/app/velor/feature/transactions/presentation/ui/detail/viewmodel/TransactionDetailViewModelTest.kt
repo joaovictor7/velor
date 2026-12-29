@@ -1,5 +1,8 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
+import kotlinx.coroutines.flow.toList
+import app.velor.core.router.navkey.tags.TagReportNavKey
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.SeriesKind
@@ -56,6 +59,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.yearMonth
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.testing.finance.FakeTagRepository
 
 class TransactionDetailViewModelTest : BaseTest() {
 
@@ -84,6 +89,8 @@ class TransactionDetailViewModelTest : BaseTest() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
 
+    private val tags = FakeTagRepository()
+
     private val readings = FakeLedgerReadingRepository(accounts, transactions)
 
     private fun viewModel(
@@ -96,6 +103,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         categories = categories,
         series = seriesRepository,
         institutions = FakeInstitutionRepository(),
+        observeTags = ObserveTagsUseCase(tags),
         transactions = repository,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
@@ -702,5 +710,23 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertEquals(TransactionMessage.SeriesStopped, messenger.shown.single().message)
         assertFalse(viewModel.uiState.value.closed)
         assertFalse(viewModel.uiState.value.locked)
+    }
+
+    @Test
+    fun `GIVEN a tagged entry WHEN opened THEN only the visible tags show and a tap opens the report`() = runTest {
+        tags.upsert(Tag("t1", "Viagem", TEST_NOW, TEST_NOW))
+        tags.upsert(Tag("t2", "Obra", TEST_NOW, TEST_NOW))
+        tags.delete("t2", TEST_NOW)
+        transactions.upsert(testTransaction("tagged").copy(tagIds = listOf("t1", "t2", "gone")))
+        val viewModel = viewModel("tagged")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiEvent.toList(events) }
+
+        assertEquals(listOf("Viagem"), viewModel.uiState.value.tags.map { it.name })
+
+        viewModel.openTag("t1")
+
+        val navigation = events.single() as TransactionDetailUiEvent.NavigateTo
+        assertEquals(TagReportNavKey("t1"), navigation.navigationModel.navKey)
     }
 }

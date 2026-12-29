@@ -24,18 +24,24 @@ import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.DeleteAccountUseCase
 import app.velor.core.domain.finance.usecase.DeleteCategoryUseCase
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
+import app.velor.core.domain.finance.usecase.DeleteTagUseCase
 import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
+import app.velor.core.domain.finance.usecase.GetTagUsageUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
 import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
+import app.velor.core.domain.finance.usecase.ObserveUnsentTagsUseCase
 import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
+import app.velor.core.domain.finance.usecase.RestoreTagUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
+import app.velor.core.domain.finance.usecase.SaveTagUseCase
 import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.SeedDefaultCategoriesUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
@@ -85,6 +91,11 @@ internal val coreDataFinanceModule = module {
     factoryOf(::GetCategoryUsageUseCase)
     factoryOf(::SaveCategoryUseCase)
     factoryOf(::DeleteCategoryUseCase)
+    factoryOf(::SaveTagUseCase)
+    factoryOf(::DeleteTagUseCase)
+    factoryOf(::RestoreTagUseCase)
+    factoryOf(::GetTagUsageUseCase)
+    factoryOf(::ObserveTagsUseCase)
     factoryOf(::SaveTransactionUseCase)
     factoryOf(::UndoSaveTransactionUseCase)
     factoryOf(::SetTransactionSettledUseCase)
@@ -129,6 +140,7 @@ internal val coreDataFinanceModule = module {
         )
     }
     single { ObserveUnsentCategoriesUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }
+    single { ObserveUnsentTagsUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }
     single<SyncFailureReporter> { AnalyticSyncFailureReporter(get()) }
     single { SyncBackgroundSchedule(get()) }
     single {
