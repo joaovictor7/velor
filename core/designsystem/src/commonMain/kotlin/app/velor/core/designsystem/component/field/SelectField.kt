@@ -158,6 +158,13 @@ private fun Preview() {
                 error = "Escolha uma conta",
                 onClick = {},
             )
+            SelectField(
+                label = "Dia do mês",
+                value = "Dia 21",
+                icon = Res.drawable.ic_calendar,
+                enabled = false,
+                onClick = {},
+            )
         }
     }
 }

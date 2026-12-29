@@ -2,6 +2,7 @@ package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.velor.core.domain.finance.model.AmountInput
+import app.velor.core.domain.finance.rule.SeriesScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encoding.Decoder
@@ -20,6 +21,7 @@ internal data class EntryDraft(
     val written: Set<QuickField> = emptySet(),
     val beforeQuickEntry: EntryForm? = null,
     val appliedDescription: String? = null,
+    val scope: SeriesScope = SeriesScope.THIS_ONLY,
 ) {
     override fun toString() = "EntryDraft"
 }

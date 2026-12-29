@@ -3,7 +3,6 @@ package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.domain.finance.rule.EntryOutcome
 import app.velor.core.domain.finance.rule.SeriesImpact
-import app.velor.feature.transactions.presentation.ui.series.EditScopes
 import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import kotlinx.datetime.LocalDate
 
@@ -22,7 +21,6 @@ internal data class TransactionDetailUiState(
     val impact: SeriesImpact? = null,
     val transfer: TransferAmounts? = null,
     val paidByHand: Boolean = false,
-    val editScopes: EditScopes? = null,
     val outcome: EntryOutcome? = null,
     val today: LocalDate? = null,
     val overduePayment: LedgerEntry? = null,

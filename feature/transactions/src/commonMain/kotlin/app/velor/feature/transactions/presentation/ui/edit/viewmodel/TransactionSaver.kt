@@ -61,9 +61,9 @@ internal class TransactionSaver(
         }
 
     private suspend fun saveOccurrenceEdit(state: TransactionEditUiState, info: SeriesEditInfo): SaveOutcome {
-        val edit = state.form.toOccurrenceEdit(state.initialForm, info.scope)
+        val edit = state.shownForm.toOccurrenceEdit(state.initialForm, info.scope)
         if (edit.isEmpty) return SaveOutcome.Unchanged
-        val scope = info.seriesScope
+        val scope = info.scope
         val target = transactionId ?: return SaveOutcome.Ignored
         return when (val result = editSeries(target, scope, edit)) {
             is FinanceResult.Success -> {

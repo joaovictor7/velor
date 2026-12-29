@@ -9,12 +9,12 @@ import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionDraft
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.OccurrenceEdit
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.installmentDate
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.splitInstallments
 import app.velor.core.domain.finance.usecase.AdjustmentEdit
-import app.velor.core.router.navkey.transactions.SeriesEditScope
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -28,6 +28,9 @@ internal enum class EntryRepeat(val seriesKind: SeriesKind?) {
 internal enum class InstallmentAmountMode { Total, PerInstallment }
 
 internal data class InstallmentPlan(val parts: List<Long>, val totalCents: Long, val lastDate: LocalDate)
+
+@Serializable
+internal enum class SeriesField { Account, Category, DayOfMonth }
 
 @Serializable
 internal data class EntryForm(
@@ -51,6 +54,7 @@ internal data class EntryForm(
     val installmentCount: String = DEFAULT_INSTALLMENT_COUNT,
     val installmentMode: InstallmentAmountMode = InstallmentAmountMode.Total,
     val dayOfMonth: Int = 1,
+    val chosenForSeries: Set<SeriesField> = emptySet(),
     val emptiedOriginCurrency: String? = null,
     val emptiedCounterCurrency: String? = null,
 ) {
@@ -66,7 +70,14 @@ internal data class EntryForm(
     fun withoutPrefill() = copy(
         amount = AmountInput(amount.magnitudeCents, amount.negative),
         counterAmount = AmountInput(counterAmount.magnitudeCents, counterAmount.negative),
+        chosenForSeries = emptySet(),
     )
+
+    fun differsForSeries(field: SeriesField, initial: EntryForm) = field in chosenForSeries || when (field) {
+        SeriesField.Account -> accountId != initial.accountId
+        SeriesField.Category -> categoryId != initial.categoryId
+        SeriesField.DayOfMonth -> dayOfMonth != initial.dayOfMonth
+    }
 
     val installmentTotalCents
         get() = when (installmentMode) {
@@ -138,18 +149,22 @@ internal fun EntryForm.toDraft(id: String, creating: Boolean, today: LocalDate):
     )
 }
 
-internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesEditScope): OccurrenceEdit {
-    val onlyThis = scope == SeriesEditScope.THIS_ONLY
+internal fun EntryForm.toOccurrenceEdit(initial: EntryForm, scope: SeriesScope): OccurrenceEdit {
+    val onlyThis = scope == SeriesScope.THIS_ONLY
     return OccurrenceEdit(
         description = description.takeIf { it != initial.description },
-        categoryId = categoryId.takeIf { it != initial.categoryId },
-        accountId = accountId.takeIf { it != initial.accountId },
+        categoryId = categoryId.takeIf {
+            if (onlyThis) it != initial.categoryId else differsForSeries(SeriesField.Category, initial)
+        },
+        accountId = accountId.takeIf {
+            if (onlyThis) it != initial.accountId else differsForSeries(SeriesField.Account, initial)
+        },
         excludedFromTotals = excludedFromTotals.takeIf { it != initial.excludedFromTotals },
         amountCents = signedEntryAmount(type, amount.magnitudeCents).takeIf {
             amount.magnitudeCents != initial.amount.magnitudeCents ||
                 (!onlyThis && initial.amount.prefilled && !amount.prefilled)
         },
-        dayOfMonth = dayOfMonth.takeIf { !onlyThis && it != initial.dayOfMonth },
+        dayOfMonth = dayOfMonth.takeIf { !onlyThis && differsForSeries(SeriesField.DayOfMonth, initial) },
         date = date.takeIf { onlyThis && it != initial.date },
         settled = settled.takeIf { onlyThis && settledTouched },
     )

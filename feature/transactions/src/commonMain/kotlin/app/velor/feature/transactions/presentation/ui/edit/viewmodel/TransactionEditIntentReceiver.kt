@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.IntentReceiver
@@ -18,6 +19,7 @@ internal interface TransactionEditIntentReceiver : IntentReceiver<TransactionEdi
     fun setAutoSettle(value: Boolean)
     fun setFirstOnStatement(value: Boolean)
     fun selectDayOfMonth(day: Int)
+    fun selectScope(scope: SeriesScope)
     fun setRepeat(repeat: EntryRepeat)
     fun setInstallmentCount(value: String)
     fun stepInstallments(forward: Boolean)

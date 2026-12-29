@@ -46,7 +46,6 @@ import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.router.enums.NavigationMode
 import app.velor.core.router.navkey.settings.SyncNavKey
-import app.velor.core.router.navkey.transactions.SeriesEditScope
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import kotlinx.datetime.LocalDate
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
@@ -219,14 +218,19 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a series entry WHEN editing THEN the scope sheet opens and dismisses`() = runTest {
+    fun `GIVEN a series entry WHEN editing THEN it opens the series form with no sheet`() = runTest {
         val viewModel = viewModel("m1")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
 
         viewModel.edit()
-        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
 
-        viewModel.dismissSheet()
+        job.cancel()
         assertNull(viewModel.uiState.value.sheet)
+        val navigation = (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel
+        val key = navigation.navKey as TransactionEditNavKey
+        assertEquals("m1", key.transactionId)
+        assertTrue(key.editsSeries)
     }
 
     private suspend fun seedLastInstallment() {
@@ -244,7 +248,7 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the last pending installment WHEN editing THEN it goes straight to only this`() = runTest {
+    fun `GIVEN the last pending installment WHEN editing THEN it opens the same series form`() = runTest {
         seedLastInstallment()
         val viewModel = viewModel("i2")
         val events = mutableListOf<TransactionDetailUiEvent>()
@@ -253,34 +257,24 @@ class TransactionDetailViewModelTest : BaseTest() {
         viewModel.edit()
 
         job.cancel()
-        assertEquals(false, viewModel.uiState.value.editScopes?.nextAvailable)
         assertNull(viewModel.uiState.value.sheet)
         val navigation = (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel
-        assertEquals(SeriesEditScope.THIS_ONLY, (navigation.navKey as TransactionEditNavKey).seriesScope)
+        assertTrue((navigation.navKey as TransactionEditNavKey).editsSeries)
     }
 
     @Test
-    fun `GIVEN a series with pending ones after WHEN editing THEN the sheet carries what each option changes`() =
-        runTest {
-            val viewModel = viewModel("m1")
-
-            viewModel.edit()
-
-            assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
-            assertEquals(true, viewModel.uiState.value.editScopes?.monthly)
-            assertEquals(true, viewModel.uiState.value.editScopes?.nextAvailable)
-        }
-
-    @Test
-    fun `GIVEN a paid installment WHEN editing THEN the second option keeps it and counts the next ones`() = runTest {
+    fun `GIVEN a paid installment WHEN editing THEN it opens the same series form`() = runTest {
         seedLastInstallment()
         val viewModel = viewModel("i1")
+        val events = mutableListOf<TransactionDetailUiEvent>()
+        val job = launch(dispatcher) { viewModel.uiEvent.collect { events += it } }
 
         viewModel.edit()
 
-        val scopes = viewModel.uiState.value.editScopes
-        assertEquals(true, scopes?.keepsTarget)
-        assertEquals(1, scopes?.nextCount)
+        job.cancel()
+        assertNull(viewModel.uiState.value.sheet)
+        val navigation = (events.single() as TransactionDetailUiEvent.NavigateTo).navigationModel
+        assertTrue((navigation.navKey as TransactionEditNavKey).editsSeries)
     }
 
     @Test
@@ -366,8 +360,6 @@ class TransactionDetailViewModelTest : BaseTest() {
         assertTrue(state.canChangeSeries)
         assertEquals(1, state.impact?.seriesSettled)
         viewModel.edit()
-        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
-        viewModel.selectScope(SeriesScope.THIS_ONLY)
         assertNull(viewModel.uiState.value.sheet)
         assertFalse(viewModel.uiState.value.closed)
     }
@@ -435,13 +427,13 @@ class TransactionDetailViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the edit sheet WHEN choosing the whole series THEN nothing happens`() = runTest {
+    fun `GIVEN the delete sheet WHEN choosing this and the previous THEN nothing happens`() = runTest {
         val viewModel = viewModel("m1")
-        viewModel.edit()
+        viewModel.delete()
 
-        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+        viewModel.selectScope(SeriesScope.THIS_AND_PREVIOUS)
 
-        assertEquals(SeriesAction.Edit, viewModel.uiState.value.sheet)
+        assertEquals(SeriesAction.Delete, viewModel.uiState.value.sheet)
         assertFalse(viewModel.uiState.value.confirmDeleteAll)
     }
 
@@ -587,9 +579,9 @@ class TransactionDetailViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an open sheet WHEN showing the same entry THEN nothing starts over`() = runTest {
         val viewModel = viewModel("m1")
-        viewModel.edit()
+        viewModel.delete()
         val before = viewModel.uiState.value
-        assertEquals(SeriesAction.Edit, before.sheet)
+        assertEquals(SeriesAction.Delete, before.sheet)
 
         viewModel.show("m1", docked = false)
 
@@ -672,17 +664,31 @@ class TransactionDetailViewModelTest : BaseTest() {
 
     @Test
     fun `GIVEN an open sheet or confirmation WHEN the entry goes away THEN both close`() = runTest {
-        val editing = viewModel("m1")
-        editing.edit()
+        val choosing = viewModel("m1")
+        choosing.delete()
         val deleting = viewModel("m1")
         deleting.delete()
         deleting.selectScope(SeriesScope.WHOLE_SERIES)
+        assertEquals(SeriesAction.Delete, choosing.uiState.value.sheet)
+        assertTrue(deleting.uiState.value.confirmDeleteAll)
 
         transactions.delete("m1", TEST_NOW)
 
-        assertEquals(DetailStatus.NotFound, editing.uiState.value.status)
-        assertNull(editing.uiState.value.sheet)
+        assertEquals(DetailStatus.NotFound, choosing.uiState.value.status)
+        assertNull(choosing.uiState.value.sheet)
         assertFalse(deleting.uiState.value.confirmDeleteAll)
+    }
+
+    @Test
+    fun `GIVEN the stop sheet WHEN choosing the whole series THEN nothing happens`() = runTest {
+        val viewModel = viewModel("m1")
+        viewModel.stopRepeating()
+
+        viewModel.selectScope(SeriesScope.WHOLE_SERIES)
+
+        assertEquals(SeriesAction.Stop, viewModel.uiState.value.sheet)
+        assertFalse(viewModel.uiState.value.confirmDeleteAll)
+        assertTrue(messenger.shown.isEmpty())
     }
 
     @Test

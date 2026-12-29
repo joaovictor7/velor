@@ -60,8 +60,6 @@ import app.velor.feature.transactions.presentation.ui.detail.viewmodel.Transacti
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiEvent
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransactionDetailUiState
 import app.velor.feature.transactions.presentation.ui.detail.viewmodel.TransferAmounts
-import app.velor.feature.transactions.presentation.ui.series.SeriesAction
-import app.velor.feature.transactions.presentation.ui.series.SeriesEditScopeSheet
 import app.velor.feature.transactions.presentation.ui.series.SeriesScopeSheet
 import app.velor.feature.transactions.resources.Res
 import app.velor.feature.transactions.resources.detail_account
@@ -196,14 +194,7 @@ internal fun TransactionDetailScreen(
             onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissDeleteAll) },
         )
     }
-    val editScopes = uiState.editScopes
-    if (sheet == SeriesAction.Edit && editScopes != null) {
-        SeriesEditScopeSheet(
-            scopes = editScopes,
-            onSelect = { onExecuteIntent(TransactionDetailIntent.SelectScope(it)) },
-            onDismiss = { onExecuteIntent(TransactionDetailIntent.DismissSheet) },
-        )
-    } else if (sheet != null && sheet != SeriesAction.Edit && impact != null) {
+    if (sheet != null && impact != null) {
         SeriesScopeSheet(
             action = sheet,
             impact = impact,

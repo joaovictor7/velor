@@ -1,5 +1,6 @@
 package app.velor.feature.transactions.presentation.ui.edit.viewmodel
 
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.domain.finance.model.AmountInput
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.ui.interfaces.Intent
@@ -58,6 +59,10 @@ internal sealed interface TransactionEditIntent : Intent<TransactionEditIntentRe
 
     data class SelectDayOfMonth(private val day: Int) : TransactionEditIntent {
         override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.selectDayOfMonth(day)
+    }
+
+    data class SelectScope(private val scope: SeriesScope) : TransactionEditIntent {
+        override fun execute(intentReceiver: TransactionEditIntentReceiver) = intentReceiver.selectScope(scope)
     }
 
     data class SetInstallmentCount(private val value: String) : TransactionEditIntent {

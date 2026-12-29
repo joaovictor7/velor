@@ -25,10 +25,6 @@ import androidx.compose.material3.Text as MaterialText
 private const val MIN_SHRINK_SCALE = 0.35f
 private val shrinkStep = 0.25.sp
 
-/**
- * With [shrinkToFit] the font shrinks until the text fits in [maxLines], down to [minShrinkSize] or, without it, to a
- * small part of its size; what still does not fit follows [overflow].
- */
 @Composable
 fun Text(
     modifier: Modifier = Modifier,
@@ -36,6 +32,7 @@ fun Text(
     variant: TextVariant = TextVariant.Body,
     color: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
+    minLines: Int = 1,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     shrinkToFit: Boolean = false,
@@ -54,8 +51,9 @@ fun Text(
         style = style,
         color = if (color == Color.Unspecified) variant.defaultColor(colors) else color,
         textAlign = textAlign,
+        minLines = minLines,
         maxLines = maxLines,
-        softWrap = !shrinkToFit,
+        softWrap = !shrinkToFit || minLines > 1,
         overflow = overflow,
         autoSize = autoSize,
     )

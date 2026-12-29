@@ -49,7 +49,7 @@ import kotlinx.datetime.minus
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.rule.SeriesWrite
-import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.domain.finance.rule.SeriesScope
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +69,9 @@ class TransactionEditQuickEntryTest : BaseTest() {
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val institutions = FakeInstitutionRepository()
     private val ids = SequentialIdGenerator()
+
+    private fun seriesViewModel(id: String, scope: SeriesScope) =
+        viewModel(TransactionEditNavKey(transactionId = id, editsSeries = true)).also { it.selectScope(scope) }
 
     private fun viewModel(
         key: TransactionEditNavKey = TransactionEditNavKey(),
@@ -757,23 +760,15 @@ class TransactionEditQuickEntryTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an occurrence with its own amount WHEN opened as this and the next THEN the form says it differs`() =
+    fun `GIVEN an occurrence with its own amount WHEN opened as this and the next THEN the form keeps its amount`() =
         runTest {
             seedMonthlyOpenedWith(-1_200L)
 
-            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+            val vm = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
 
-            assertTrue(vm.uiState.value.series!!.differsFromSeries)
-        }
-
-    @Test
-    fun `GIVEN an occurrence equal to its series WHEN opened as this and the next THEN there is no difference note`() =
-        runTest {
-            seedMonthlyOpenedWith(-1_000L)
-
-            val vm = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
-
-            assertFalse(vm.uiState.value.series!!.differsFromSeries)
+            assertEquals(SeriesScope.THIS_AND_NEXT, vm.uiState.value.series?.scope)
+            assertEquals(1_200L, vm.uiState.value.form.amount.magnitudeCents)
+            assertFalse(vm.uiState.value.dirty)
         }
 
     private fun cardAccounts(closingDay: Int) = FakeFinancialAccountRepository(

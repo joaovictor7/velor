@@ -17,7 +17,7 @@ import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
@@ -71,6 +71,9 @@ class TransactionEditCurrencyTest : BaseTest() {
     private val analyticSender = mock<AnalyticSender>(MockMode.autoUnit)
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val ids = SequentialIdGenerator()
+
+    private fun seriesViewModel(id: String, scope: SeriesScope) =
+        viewModel(TransactionEditNavKey(transactionId = id, editsSeries = true)).also { it.selectScope(scope) }
 
     private fun viewModel(key: TransactionEditNavKey = TransactionEditNavKey()) = TransactionEditViewModel(
         key = key,
@@ -180,9 +183,7 @@ class TransactionEditCurrencyTest : BaseTest() {
                     at = TEST_NOW,
                 ),
             )
-            val vm = viewModel(
-                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val vm = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
 
             vm.setPicker(EntryPicker.Account)
 
@@ -199,9 +200,7 @@ class TransactionEditCurrencyTest : BaseTest() {
                     at = TEST_NOW,
                 ),
             )
-            val vm = viewModel(
-                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val vm = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
             vm.chooseOrigin("w2")
 
             vm.save()

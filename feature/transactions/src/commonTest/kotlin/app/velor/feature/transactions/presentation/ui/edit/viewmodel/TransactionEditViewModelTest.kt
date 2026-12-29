@@ -29,7 +29,7 @@ import app.velor.core.domain.finance.usecase.SaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoCreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.core.router.navkey.transactions.SeriesEditScope
+import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.router.navkey.transactions.TransactionEntryKind
 import app.velor.core.testing.BaseTest
@@ -95,6 +95,14 @@ class TransactionEditViewModelTest : BaseTest() {
     private val messenger = RecordingMessenger<TransactionMessage>()
     private val institutions = FakeInstitutionRepository()
     private val ids = SequentialIdGenerator()
+
+    private fun seriesViewModel(
+        id: String,
+        scope: SeriesScope,
+        accounts: FinancialAccountRepository = this.accounts,
+        entryId: String? = null,
+    ) = viewModel(TransactionEditNavKey(transactionId = id, entryId = entryId, editsSeries = true), accounts)
+        .also { if (scope != SeriesScope.THIS_ONLY) it.selectScope(scope) }
 
     private fun viewModel(
         key: TransactionEditNavKey = TransactionEditNavKey(),
@@ -1012,9 +1020,7 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             seedMonthly()
             val before = transactions.getBySeries("s").sortedBy { it.id }
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val viewModel = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
             assertEquals(EntryStatus.Ready, viewModel.uiState.value.status)
             assertEquals(false, viewModel.uiState.value.series?.installment)
 
@@ -1031,17 +1037,15 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a paid occurrence WHEN editing this and the next THEN the header counts only the ones that change`() =
+    fun `GIVEN a paid occurrence WHEN editing this and the next THEN only the pending ones can change value`() =
         runTest {
             seedMonthly(firstSettled = true)
 
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val viewModel = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
 
             val series = viewModel.uiState.value.series
-            assertEquals(true, series?.keepsTarget)
-            assertEquals(1, series?.nextCount)
+            assertEquals(true, series?.targetPaid)
+            assertEquals(listOf("m2"), series?.reach?.valueChangeable?.map { it.id })
         }
 
     private fun seriesOf(day: Int = 31, account: String = "a", description: String = "mercado") = TransactionSeries(
@@ -1080,9 +1084,7 @@ class TransactionEditViewModelTest : BaseTest() {
                     at = TEST_NOW,
                 ),
             )
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val viewModel = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
 
             viewModel.type("20000")
             viewModel.save()
@@ -1098,7 +1100,7 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a series on day 31 opened in a short month WHEN editing this and the next THEN the series values show`() =
+    fun `GIVEN a series on day 31 opened in a short month WHEN editing this and the next THEN the entry values show`() =
         runTest {
             seriesRepository.apply(
                 SeriesWrite(
@@ -1110,11 +1112,11 @@ class TransactionEditViewModelTest : BaseTest() {
                 ),
             )
             val all =
-                viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
-            val one = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+                seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
+            val one = seriesViewModel("m1", SeriesScope.THIS_ONLY)
 
-            assertEquals(31, all.uiState.value.form.dayOfMonth)
-            assertEquals(10_000L, all.uiState.value.form.amount.magnitudeCents)
+            assertEquals(28, all.uiState.value.form.dayOfMonth)
+            assertEquals(12_000L, all.uiState.value.form.amount.magnitudeCents)
             assertEquals(28, one.uiState.value.form.dayOfMonth)
             assertEquals(12_000L, one.uiState.value.form.amount.magnitudeCents)
         }
@@ -1131,9 +1133,7 @@ class TransactionEditViewModelTest : BaseTest() {
                 at = TEST_NOW,
             ),
         )
-        val viewModel = viewModel(
-            TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-        )
+        val viewModel = seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
 
         viewModel.selectDayOfMonth(28)
         viewModel.save()
@@ -1190,10 +1190,7 @@ class TransactionEditViewModelTest : BaseTest() {
                 installments = 3, startDate = LocalDate(2026, 5, 10), createdAt = TEST_NOW, updatedAt = TEST_NOW,
             )
             seriesRepository.apply(SeriesWrite(series = series, upserts = rows, at = TEST_NOW))
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "i2", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-                accounts = withCard,
-            )
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_AND_NEXT, accounts = withCard)
             assertEquals(0, viewModel.uiState.value.statementMoves)
 
             viewModel.setPicker(EntryPicker.Account)
@@ -1208,7 +1205,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a monthly series WHEN editing only this THEN the other and the series stay`() = runTest {
         seedMonthly()
-        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("m1", SeriesScope.THIS_ONLY)
 
         viewModel.setDescription("only")
         viewModel.save()
@@ -1228,8 +1225,7 @@ class TransactionEditViewModelTest : BaseTest() {
         seriesRepository.apply(SeriesWrite(series = seriesOf(day = 15), upserts = rows, at = TEST_NOW))
     }
 
-    private fun key(id: String, scope: SeriesEditScope? = null) =
-        TransactionEditNavKey(transactionId = id, entryId = "new-series", seriesScope = scope)
+    private fun key(id: String) = TransactionEditNavKey(transactionId = id, entryId = "new-series")
 
     private suspend fun seedInstallments(
         account: String = "a",
@@ -1254,7 +1250,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN a paid occurrence WHEN editing only it THEN every field can change and undo is exact`() = runTest {
         seedWithPaid()
         val before = transactions.getBySeries("s").sortedBy { it.id }
-        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p1", SeriesScope.THIS_ONLY, entryId = "new-series")
         assertFalse(viewModel.uiState.value.dirty)
 
         viewModel.typeKey("9")
@@ -1280,7 +1276,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a pending occurrence WHEN marking it as paid in only this THEN it is saved as paid`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p2", SeriesScope.THIS_ONLY, entryId = "new-series")
         assertFalse(viewModel.uiState.value.form.settled)
 
         viewModel.setSettled(true)
@@ -1292,7 +1288,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a paid occurrence WHEN leaving it unpaid in only this THEN it goes back to pending`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p1", SeriesScope.THIS_ONLY, entryId = "new-series")
         assertTrue(viewModel.uiState.value.form.settled)
 
         viewModel.setSettled(false)
@@ -1305,7 +1301,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN a paid occurrence WHEN moving it to a future date THEN it stays paid until the person turns it off`() =
         runTest {
             seedWithPaid()
-            val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+            val viewModel = seriesViewModel("p1", SeriesScope.THIS_ONLY, entryId = "new-series")
 
             viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
             assertTrue(viewModel.uiState.value.form.settled)
@@ -1321,7 +1317,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN a paid occurrence on a future date WHEN the person turns the switch off THEN it saves as pending`() =
         runTest {
             seedWithPaid()
-            val viewModel = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+            val viewModel = seriesViewModel("p1", SeriesScope.THIS_ONLY, entryId = "new-series")
             viewModel.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
 
             viewModel.setSettled(false)
@@ -1336,7 +1332,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
             assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
 
             viewModel.selectAccount("a")
@@ -1354,7 +1350,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
-            val viewModel = viewModel(key("i3", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            val viewModel = seriesViewModel("i3", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
 
             viewModel.setDate(LocalDate(2026, 6, 20))
             assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
@@ -1372,7 +1368,7 @@ class TransactionEditViewModelTest : BaseTest() {
             seedInstallments()
             transactions.upsert(transactions.get("i3")!!.copy(amountCents = -5_000L))
             val before = transactions.getBySeries("i").sortedBy { it.id }
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
 
             val totals = viewModel.uiState.value.purchaseTotals
             assertEquals(totals?.currentCents, totals?.newCents)
@@ -1388,7 +1384,7 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             seedInstallments()
             transactions.upsert(transactions.get("i3")!!.copy(amountCents = -5_000L))
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
 
             viewModel.type("3000")
             assertTrue(viewModel.uiState.value.dirty)
@@ -1401,14 +1397,13 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN this and the next WHEN opened THEN there is no paid switch and the date is the day`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_AND_NEXT))
+        val viewModel = seriesViewModel("p2", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
 
         val state = viewModel.uiState.value
         assertFalse(state.offersSettledChoice)
         assertFalse(state.series?.thisOnly == true)
         assertFalse(state.dirty)
         viewModel.selectDayOfMonth(20)
-        viewModel.setDate(LocalDate(2026, 6, 1))
         viewModel.save()
         assertEquals(20, seriesRepository.stored.single().dayOfMonth)
     }
@@ -1417,7 +1412,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN the day sheet WHEN a day is chosen THEN it closes and applies to the next ones`() = runTest {
         seedMonthly()
         val viewModel =
-            viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_AND_NEXT))
+            seriesViewModel("m1", SeriesScope.THIS_AND_NEXT)
         assertTrue(viewModel.uiState.value.offersDayOfMonth)
         viewModel.setPicker(EntryPicker.Day)
 
@@ -1433,7 +1428,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN only this one WHEN opened THEN there is no day choice`() = runTest {
         seedMonthly()
-        val viewModel = viewModel(TransactionEditNavKey(transactionId = "m1", seriesScope = SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("m1", SeriesScope.THIS_ONLY)
         val day = viewModel.uiState.value.form.dayOfMonth
 
         viewModel.selectDayOfMonth(25)
@@ -1445,7 +1440,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a series WHEN the type is changed THEN it stays as it is`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p2", SeriesScope.THIS_ONLY, entryId = "new-series")
 
         viewModel.setType(TransactionType.INCOME)
 
@@ -1455,7 +1450,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN a series edit WHEN saving twice THEN it is written once`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p2", SeriesScope.THIS_ONLY, entryId = "new-series")
         viewModel.setDescription("fixed")
 
         viewModel.save()
@@ -1469,11 +1464,11 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             seedInstallments()
             val before = transactions.getBySeries("i").sortedBy { it.id }
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY))
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, entryId = "new-series")
             val info = viewModel.uiState.value.series
             assertEquals(2, info?.position)
             assertEquals(3, info?.count)
-            assertEquals(setOf(2), info?.highlighted)
+            assertEquals(listOf(2), info?.reach?.reached?.map { it.installmentNumber })
 
             "4000".forEach { viewModel.typeKey("$it") }
 
@@ -1493,8 +1488,8 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN an installment WHEN changing the value of this and the next THEN every pending one changes`() =
         runTest {
             seedInstallments(firstPaid = true)
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_AND_NEXT))
-            assertEquals(setOf(2, 3), viewModel.uiState.value.series?.highlighted)
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
+            assertEquals(listOf(2, 3), viewModel.uiState.value.series?.reach?.reached?.map { it.installmentNumber })
 
             "4000".forEach { viewModel.typeKey("$it") }
 
@@ -1510,21 +1505,40 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN an installment in another currency WHEN opened THEN the values use that currency`() = runTest {
         val usd = FakeFinancialAccountRepository(listOf(testAccount("usd", currency = "USD"), testAccount("a")))
         seedInstallments(account = "usd", currency = "USD")
-        val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = usd)
+        val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = usd, entryId = "new-series")
 
         assertEquals("USD", viewModel.uiState.value.currency)
         assertEquals(-9_000L, viewModel.uiState.value.purchaseTotals?.currentCents)
     }
 
     @Test
-    fun `GIVEN every installment paid WHEN editing this and the next THEN saving reports nothing pending`() =
+    fun `GIVEN every installment paid WHEN editing this and the next THEN the description reaches the paid ones`() =
         runTest {
             seedInstallments()
             listOf("i1", "i2", "i3").forEach { id ->
                 transactions.upsert(transactions.get(id)!!.copy(settled = true))
             }
-            val viewModel = viewModel(key("i1", SeriesEditScope.THIS_AND_NEXT))
+            val viewModel = seriesViewModel("i1", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
             viewModel.setDescription("fixed")
+
+            viewModel.save()
+
+            assertNull(viewModel.uiState.value.saveIssue)
+            assertEquals(TransactionMessage.SeriesSaved, messenger.shown.single().message)
+            val rows = transactions.getBySeries("i")
+            assertEquals(listOf("fixed", "fixed", "fixed"), rows.map { it.description })
+            assertTrue(rows.all { it.settled && it.amountCents == -3_000L && it.accountId == "a" })
+        }
+
+    @Test
+    fun `GIVEN every installment paid meanwhile WHEN saving only a new value THEN it reports nothing pending`() =
+        runTest {
+            seedInstallments()
+            val viewModel = seriesViewModel("i1", SeriesScope.THIS_AND_NEXT)
+            listOf("i1", "i2", "i3").forEach { id ->
+                transactions.upsert(transactions.get(id)!!.copy(settled = true))
+            }
+            viewModel.type("4000")
 
             viewModel.save()
 
@@ -1538,7 +1552,7 @@ class TransactionEditViewModelTest : BaseTest() {
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
         seedInstallments(account = "card")
         transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
-        val viewModel = viewModel(key("i3", SeriesEditScope.THIS_ONLY), accounts = withCard)
+        val viewModel = seriesViewModel("i3", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
         assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
 
         viewModel.setDate(LocalDate(2026, 6, 20))
@@ -1551,7 +1565,7 @@ class TransactionEditViewModelTest : BaseTest() {
         val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
         seedInstallments(account = "card")
-        val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+        val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
         assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
         assertTrue(viewModel.uiState.value.form.settled)
         assertFalse(viewModel.uiState.value.dirty)
@@ -1569,7 +1583,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
             assertTrue(viewModel.uiState.value.offersSettledChoice)
 
             viewModel.setDate(LocalDate(2026, 7, 10))
@@ -1588,7 +1602,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 31)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
 
             viewModel.setDate(LocalDate(2026, 7, 10))
             viewModel.setSettled(true)
@@ -1662,7 +1676,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
             transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
-            val viewModel = viewModel(key("i2", SeriesEditScope.THIS_ONLY), accounts = withCard)
+            val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
             assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
 
             viewModel.setSettled(false)
@@ -1786,11 +1800,11 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN only this occurrence WHEN it is in the future THEN only a paid one offers the paid choice`() = runTest {
         seedWithPaid()
-        val pending = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val pending = seriesViewModel("p2", SeriesScope.THIS_ONLY, entryId = "new-series")
         pending.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
         assertFalse(pending.uiState.value.offersSettledChoice)
 
-        val paid = viewModel(key("p1", SeriesEditScope.THIS_ONLY))
+        val paid = seriesViewModel("p1", SeriesScope.THIS_ONLY, entryId = "new-series")
         paid.setDate(TEST_TODAY.plus(10, DateTimeUnit.DAY))
         assertTrue(paid.uiState.value.offersSettledChoice)
     }
@@ -1799,7 +1813,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN this and the next WHEN the occurrence is in the future THEN no paid choice is offered`() = runTest {
         seedWithPaid()
 
-        val vm = viewModel(key("p3", SeriesEditScope.THIS_AND_NEXT))
+        val vm = seriesViewModel("p3", SeriesScope.THIS_AND_NEXT, entryId = "new-series")
 
         assertTrue(vm.uiState.value.dateInFuture)
         assertFalse(vm.uiState.value.offersSettledChoice)
@@ -1892,16 +1906,14 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             seedWithPaid()
             val before = transactions.getBySeries("s").sortedBy { it.id }
-            val viewModel = viewModel(
-                TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-            )
+            val viewModel = seriesViewModel("p1", SeriesScope.THIS_AND_NEXT)
 
             viewModel.setDescription("fixed")
             viewModel.typeKey("5")
             viewModel.save()
 
             val paid = transactions.get("p1")!!
-            assertEquals(before.first().description, paid.description)
+            assertEquals("fixed", paid.description)
             assertEquals(before.first().amountCents, paid.amountCents)
             assertTrue(paid.settled)
             assertEquals("fixed", transactions.get("p3")?.description)
@@ -1916,9 +1928,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN an amount change only from a paid occurrence WHEN saving THEN the paid one stays as it was`() = runTest {
         seedWithPaid()
         val before = transactions.get("p1")
-        val viewModel = viewModel(
-            TransactionEditNavKey(transactionId = "p1", seriesScope = SeriesEditScope.THIS_AND_NEXT),
-        )
+        val viewModel = seriesViewModel("p1", SeriesScope.THIS_AND_NEXT)
 
         viewModel.typeKey("5")
         viewModel.save()
@@ -1936,7 +1946,7 @@ class TransactionEditViewModelTest : BaseTest() {
             installments = 3, startDate = TEST_TODAY, createdAt = TEST_NOW, updatedAt = TEST_NOW,
         )
         seriesRepository.apply(SeriesWrite(series = series, upserts = listOf(installment), at = TEST_NOW))
-        val viewModel = viewModel(TransactionEditNavKey(transactionId = "i1", seriesScope = SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("i1", SeriesScope.THIS_ONLY)
 
         viewModel.typeKey("5")
 
@@ -2617,7 +2627,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN an occurrence edited only itself WHEN the date steps THEN the occurrence moves one day`() = runTest {
         seedWithPaid()
-        val viewModel = viewModel(key("p2", SeriesEditScope.THIS_ONLY))
+        val viewModel = seriesViewModel("p2", SeriesScope.THIS_ONLY, entryId = "new-series")
         val start = viewModel.uiState.value.form.date!!
 
         viewModel.stepDate(forward = true)
@@ -2846,7 +2856,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN a pending installment dated in the future WHEN edited only this THEN the switch pays it ahead and keeps the date`() =
         runTest {
             seedInstallments()
-            val viewModel = viewModel(key("i3", SeriesEditScope.THIS_ONLY))
+            val viewModel = seriesViewModel("i3", SeriesScope.THIS_ONLY, entryId = "new-series")
             assertEquals(OccurrencePayment.PENDING, viewModel.uiState.value.payment)
             assertTrue(viewModel.uiState.value.offersSettledChoice)
 
@@ -2941,7 +2951,7 @@ class TransactionEditViewModelTest : BaseTest() {
         creating.save()
         val id = transactions.stored.minBy { it.date }.id
 
-        val vm = viewModel(key(id, SeriesEditScope.THIS_ONLY))
+        val vm = seriesViewModel(id, SeriesScope.THIS_ONLY, entryId = "new-series")
 
         assertEquals(SeriesKind.YEARLY, vm.uiState.value.series?.stored?.kind)
         assertEquals(false, vm.uiState.value.series?.installment)
@@ -3090,7 +3100,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN an untouched draft WHEN the month turns THEN it comes back clean with the new payment`() = runTest {
         givenInstallmentOfNextMonth()
         val savedState = SavedStateHandle()
-        val key = key("t1", SeriesEditScope.THIS_ONLY)
+        val key = key("t1").copy(editsSeries = true)
         val opened = viewModel(key, accounts = cardAccounts(), savedState = savedState)
         assertFalse(opened.uiState.value.form.settled)
         opened.setPicker(EntryPicker.Category)
@@ -3110,7 +3120,7 @@ class TransactionEditViewModelTest : BaseTest() {
     fun `GIVEN a draft with a typed description WHEN the month turns THEN it is kept`() = runTest {
         givenInstallmentOfNextMonth()
         val savedState = SavedStateHandle()
-        val key = key("t1", SeriesEditScope.THIS_ONLY)
+        val key = key("t1").copy(editsSeries = true)
         viewModel(key, accounts = cardAccounts(), savedState = savedState).setDescription("Mercado")
         val afterDeath = savedState.copyOfDraft()
         clock.today = TEST_TODAY.plus(1, DateTimeUnit.MONTH)

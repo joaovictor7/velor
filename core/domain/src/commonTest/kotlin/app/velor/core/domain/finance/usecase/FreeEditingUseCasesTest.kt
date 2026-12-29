@@ -124,11 +124,14 @@ class FreeEditingUseCasesTest : BaseTest() {
             createInstallments()
             val first = rows().first()
 
-            val reaches = seriesReachesOf(first.id)
+            val reaches = seriesReachesOf(first.id).associateBy { it.scope }
+            val onlyThis = reaches.getValue(SeriesScope.THIS_ONLY)
+            val andNext = reaches.getValue(SeriesScope.THIS_AND_NEXT)
 
-            assertEquals(listOf(first.id), reaches[0].changed.map { it.id })
-            assertEquals(rows().drop(1).map { it.id }, reaches[1].changed.map { it.id })
-            assertEquals(false, reaches[1].followsFuture)
+            assertEquals(listOf(first.id), onlyThis.valueChangeable.map { it.id })
+            assertEquals(rows().map { it.id }, andNext.reached.map { it.id })
+            assertEquals(rows().drop(1).map { it.id }, andNext.valueChangeable.map { it.id })
+            assertEquals(false, andNext.followsFuture)
         }
 
     private suspend fun seriesReachesOf(targetId: String) = seriesScopeReaches(

@@ -69,10 +69,10 @@ internal fun AmountSection(
         AmountTextField(
             modifier = Modifier.focusRequester(focusRequester),
             label = stringResource(Res.string.tx_amount),
-            amount = uiState.form.amount,
+            amount = uiState.shownForm.amount,
             flow = uiState.amountFlow(),
             currencyCode = uiState.currency,
-            enabled = !uiState.saving,
+            enabled = !uiState.saving && !uiState.protectedLocked,
             onKeyboardAction = { descriptionFocus.requestFocus() },
             onAmountChange = { onExecuteIntent(TransactionEditIntent.SetAmount(it)) },
         )

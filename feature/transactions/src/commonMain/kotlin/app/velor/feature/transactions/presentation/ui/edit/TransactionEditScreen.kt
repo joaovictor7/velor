@@ -9,7 +9,6 @@ import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.extension.escapeGoesBack
 import app.velor.core.designsystem.component.skeleton.CategoryTileRowSkeleton
 import app.velor.core.designsystem.component.skeleton.SkeletonBox
-import app.velor.feature.transactions.presentation.ui.series.onlyNextTitle
 import app.velor.feature.transactions.resources.tx_series_title_yearly
 import app.velor.core.domain.finance.model.SeriesKind
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -104,15 +103,12 @@ import app.velor.feature.transactions.resources.tx_save_changes
 import app.velor.feature.transactions.resources.tx_save_expense
 import app.velor.feature.transactions.resources.tx_save_income
 import app.velor.feature.transactions.resources.tx_save_transfer
-import app.velor.feature.transactions.resources.series_edit_only_this
-import app.velor.feature.transactions.resources.series_edit_this_and_next
 import app.velor.feature.transactions.resources.tx_adjustment_title
 import app.velor.feature.transactions.resources.tx_error_future_settlement
 import app.velor.feature.transactions.resources.tx_error_amount_too_large
 import app.velor.feature.transactions.resources.tx_error_nothing_pending
 import app.velor.feature.transactions.resources.tx_series_title_installment
 import app.velor.feature.transactions.resources.tx_series_title_monthly
-import app.velor.feature.transactions.resources.tx_series_differs
 import app.velor.feature.transactions.resources.tx_series_to_statement
 import app.velor.feature.transactions.resources.tx_title_edit
 import app.velor.feature.transactions.resources.tx_title_new
@@ -128,7 +124,7 @@ import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.component.header.FormHeader
 
 internal const val TIMES_SIGN = "\u00D7"
-private val amountSkeletonWidth = 208.dp
+internal val amountSkeletonWidth = 208.dp
 private val entryTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
 @Composable
@@ -185,7 +181,7 @@ internal fun TransactionEditScreen(
     val shortWithKeyboard = rememberHeaderInScroll()
     val typeInHeader = shortWithKeyboard || LocalWindowWidthClass.current == WindowWidthClass.Compact
     val screenTitle = uiState.headerTitle()
-    val hasTypeRow = uiState.series == null && !uiState.isAdjustment &&
+    val hasTypeRow = !uiState.editsSeries && !uiState.isAdjustment &&
         (ready || uiState.status == EntryStatus.Loading)
     val typeRow: @Composable (Modifier) -> Unit = { modifier ->
         EntryTypeRow(modifier = modifier, uiState = uiState, ready = ready, onExecuteIntent = onExecuteIntent)
@@ -231,6 +227,7 @@ internal fun TransactionEditScreen(
                             descriptionFocus = descriptionFocus,
                             onExecuteIntent = onExecuteIntent,
                         )
+                        ScopeSection(uiState = uiState, onExecuteIntent = onExecuteIntent)
                     }
                     when (uiState.status) {
                         EntryStatus.Loading -> Skeleton(
@@ -239,6 +236,7 @@ internal fun TransactionEditScreen(
                                 EntrySkeleton(
                                     transfer = uiState.typeKnownOnOpen &&
                                         uiState.form.type == TransactionType.TRANSFER,
+                                    series = uiState.editsSeries,
                                 )
                             },
                             content = {},
@@ -304,17 +302,9 @@ private fun EntryHeader(
     typeRow: (@Composable (Modifier) -> Unit)?,
     onExecuteIntent: (Intent<TransactionEditIntentReceiver>) -> Unit,
 ) {
-    val series = uiState.series
-    if (series != null || uiState.isAdjustment) {
+    if (uiState.editsSeries || uiState.series != null || uiState.isAdjustment) {
         FormHeader(
             title = uiState.headerTitle(),
-            subtitle = series?.let {
-                when {
-                    it.thisOnly -> stringResource(Res.string.series_edit_only_this)
-                    it.keepsTarget -> onlyNextTitle(it.nextCount)
-                    else -> stringResource(Res.string.series_edit_this_and_next)
-                }
-            },
             onClose = { onExecuteIntent(TransactionEditIntent.RequestClose) },
         )
         return
@@ -373,7 +363,7 @@ private fun EntryTypeRow(
 }
 
 @Composable
-private fun EntrySkeleton(transfer: Boolean) {
+private fun EntrySkeleton(transfer: Boolean, series: Boolean) {
     val fieldShape = RoundedCornerShape(VelorTheme.radius.large)
     val field: @Composable (Modifier) -> Unit = { modifier ->
         SkeletonBox(modifier = modifier, height = VelorTheme.sizing.controlMd, shape = fieldShape)
@@ -383,6 +373,7 @@ private fun EntrySkeleton(transfer: Boolean) {
         Box(modifier = Modifier.fillMaxWidth().height(amountHeight), contentAlignment = Alignment.Center) {
             SkeletonBox(width = amountSkeletonWidth, height = VelorTheme.spacing.xl)
         }
+        if (series) ScopeSkeleton()
         if (transfer) {
             OptionFields(transfer = true, first = field, second = field)
         } else {
@@ -391,7 +382,11 @@ private fun EntrySkeleton(transfer: Boolean) {
         }
         field(Modifier)
         field(Modifier)
-        OptionFields(transfer = transfer, first = field, second = field)
+        if (series) {
+            field(Modifier)
+        } else {
+            OptionFields(transfer = transfer, first = field, second = field)
+        }
         if (!transfer) field(Modifier)
     }
 }
@@ -418,13 +413,6 @@ private fun EntryBody(
     val colors = VelorTheme.colors
     val transfer = form.type == TransactionType.TRANSFER
     Column(verticalArrangement = Arrangement.spacedBy(VelorTheme.spacing.md)) {
-        if (uiState.series?.differsFromSeries == true) {
-            Text(
-                text = stringResource(Res.string.tx_series_differs),
-                variant = TextVariant.BodySmall,
-                color = colors.muted,
-            )
-        }
         if (!transfer && !uiState.isAdjustment) {
             CategoryChoice(
                 uiState = uiState,
@@ -495,7 +483,7 @@ private fun EntryBody(
                     Res.plurals.tx_series_to_statement,
                     uiState.installmentsCountingAsPaid,
                     uiState.installmentsCountingAsPaid,
-                    uiState.account(form.accountId)?.name.orEmpty(),
+                    uiState.account(uiState.shownForm.accountId)?.name.orEmpty(),
                 ),
                 variant = TextVariant.BodySmall,
             )

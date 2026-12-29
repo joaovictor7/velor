@@ -8,7 +8,8 @@ texto (`domain/quickentry`).
 - Campo novo entra em `EntryForm`, em `EntryFormFactory`, em `toDraft` e no rascunho (`EntryDraft`).
 - O rascunho vive no `SavedStateHandle`, nunca em disco. Salvar, descartar e fechar o apagam.
 - Mudar a data nunca liga "já paguei" sozinho num lançamento existente.
-- Em série, o tipo e a quantidade de parcelas não mudam. O alcance ("só esta", "esta e as próximas") é do domínio.
+- Em série, o tipo e a quantidade de parcelas não mudam. O alcance (`SeriesScope`: só esta, anteriores, próximas, todas)
+  é do domínio, escolhido no próprio formulário; a tela usa `shownForm` para o que está desabilitado.
 
 ## Extrato
 

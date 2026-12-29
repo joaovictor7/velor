@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -22,12 +23,6 @@ import app.velor.core.domain.finance.model.AmountInput
 
 internal const val PLUS_SIGN = "+"
 
-/**
- * The main amount of an entry, large and centred, typed with the system keyboard. The sign and the colour follow
- * [flow] (expense "−", income "+", transfer none), and a screen reader hears the type before the value. Without
- * [flow] it hears [label] and the amount is signed: the "-" of a keyboard flips it. A [AmountInput.prefilled] value is
- * masked while values are hidden, also for screen readers.
- */
 @Composable
 fun AmountTextField(
     modifier: Modifier = Modifier,
@@ -40,7 +35,7 @@ fun AmountTextField(
     onAmountChange: (AmountInput) -> Unit,
 ) {
     BasicAmountField(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else VelorTheme.opacity.disabled),
         label = flow?.label() ?: label,
         amount = amount,
         currencyCode = currencyCode,
@@ -79,6 +74,13 @@ private fun Preview() {
                     onAmountChange = {},
                 )
             }
+            AmountTextField(
+                label = "Valor",
+                amount = AmountInput(magnitudeCents = 20825, prefilled = true),
+                flow = FlowType.Expense,
+                enabled = false,
+                onAmountChange = {},
+            )
             CompositionLocalProvider(LocalPrivacy provides true) {
                 AmountTextField(
                     label = "Valor",

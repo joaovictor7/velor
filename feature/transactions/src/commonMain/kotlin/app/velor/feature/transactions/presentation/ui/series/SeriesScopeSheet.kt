@@ -6,6 +6,7 @@ import app.velor.core.designsystem.component.sheet.AdaptiveSheet
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.series_only_next_count
 import app.velor.feature.transactions.resources.series_scope_delete_count
 import app.velor.feature.transactions.resources.series_scope_only_this
 import app.velor.feature.transactions.resources.series_scope_only_this_paid
@@ -22,7 +23,7 @@ import app.velor.feature.transactions.resources.series_stop_none
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-internal enum class SeriesAction { Edit, Delete, Stop }
+internal enum class SeriesAction { Delete, Stop }
 
 @Composable
 internal fun SeriesScopeSheet(
@@ -34,7 +35,6 @@ internal fun SeriesScopeSheet(
     val title = when (action) {
         SeriesAction.Delete -> Res.string.series_sheet_delete_title
         SeriesAction.Stop -> Res.string.series_sheet_stop_title
-        SeriesAction.Edit -> return
     }
     AdaptiveSheet(title = stringResource(title), onDismiss = onDismiss) {
         if (action == SeriesAction.Stop) {
@@ -65,7 +65,11 @@ internal fun SeriesScopeSheet(
                     title = if (impact.thisOnly) {
                         stringResource(Res.string.series_scope_this_and_next)
                     } else {
-                        onlyNextTitle(impact.changeable)
+                        pluralStringResource(
+                            Res.plurals.series_only_next_count,
+                            impact.changeable,
+                            impact.changeable,
+                        )
                     },
                     subtitle = thisAndNextText(impact),
                     onClick = { onSelect(SeriesScope.THIS_AND_NEXT) },
