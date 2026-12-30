@@ -1,5 +1,8 @@
 package app.velor.feature.settings.navigation
 
+import app.velor.core.router.navkey.settings.NotificationSettingsNavKey
+import app.velor.feature.settings.presentation.ui.notifications.NotificationSettingsScreen
+import app.velor.feature.settings.presentation.ui.notifications.viewmodel.NotificationSettingsViewModel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +39,17 @@ internal class NavGraphImpl : NavGraph {
                 uiEvent = viewModel.uiEvent,
                 onExecuteIntent = viewModel::executeIntent,
                 onNavigate = navBackStack::navigateTo,
+                onBack = navBackStack::navigateBack,
+            )
+        }
+        entry<NotificationSettingsNavKey> { _ ->
+            val navBackStack = LocalMainNavBackStack.current
+            val viewModel = koinViewModel<NotificationSettingsViewModel>()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) { viewModel.sendOpenScreenAnalytic() }
+            NotificationSettingsScreen(
+                uiState = uiState,
+                onExecuteIntent = viewModel::executeIntent,
                 onBack = navBackStack::navigateBack,
             )
         }
@@ -79,6 +93,7 @@ internal class NavGraphImpl : NavGraph {
     override fun PolymorphicModuleBuilder<NavKey>.registerNavKeys() {
         subclass(SettingsNavKey::class, SettingsNavKey.serializer())
         subclass(SyncNavKey::class, SyncNavKey.serializer())
+        subclass(NotificationSettingsNavKey::class, NotificationSettingsNavKey.serializer())
         subclass(ExportDataNavKey::class, ExportDataNavKey.serializer())
         subclass(ImportDataNavKey::class, ImportDataNavKey.serializer())
     }

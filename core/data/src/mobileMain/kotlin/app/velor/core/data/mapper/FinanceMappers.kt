@@ -1,11 +1,14 @@
 package app.velor.core.data.mapper
 
 import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.AlertEntity
 import app.velor.core.database.entity.CategoryEntity
 import app.velor.core.database.entity.TagEntity
 import app.velor.core.database.entity.TransactionEntity
 import app.velor.core.database.entity.TransactionSeriesEntity
 import app.velor.core.domain.finance.model.AccountKind
+import app.velor.core.domain.finance.model.Alert
+import app.velor.core.domain.finance.model.AlertType
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
 import app.velor.core.domain.finance.model.FinancialAccount
@@ -17,6 +20,24 @@ import app.velor.core.domain.finance.model.TransactionType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
+
+internal fun Alert.toEntity() = AlertEntity(
+    id = id,
+    type = type.name,
+    targetId = targetId,
+    day = day.toString(),
+    notifyAt = notifyAt.toEpochMilliseconds(),
+    read = read,
+)
+
+internal fun AlertEntity.toDomain() = Alert(
+    id = id,
+    type = AlertType.valueOf(type),
+    targetId = targetId,
+    day = LocalDate.parse(day),
+    notifyAt = Instant.fromEpochMilliseconds(notifyAt),
+    read = read,
+)
 
 internal fun FinancialAccount.toEntity() = AccountEntity(
     id = id,

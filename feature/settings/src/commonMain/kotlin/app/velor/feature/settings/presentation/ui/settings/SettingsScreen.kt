@@ -38,6 +38,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.ic_appearance
 import app.velor.core.designsystem.resources.ic_bedtime
+import app.velor.core.designsystem.resources.ic_bell
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_info
@@ -67,6 +68,7 @@ import app.velor.feature.settings.resources.settings_appearance_dark
 import app.velor.feature.settings.resources.settings_appearance_light
 import app.velor.feature.settings.resources.settings_appearance_system
 import app.velor.feature.settings.resources.settings_dev_server
+import app.velor.feature.settings.resources.settings_notifications_title
 import app.velor.feature.settings.resources.settings_principal_currency
 import app.velor.feature.settings.resources.settings_principal_currency_sheet_title
 import app.velor.feature.settings.resources.settings_privacy_title
@@ -195,6 +197,14 @@ internal fun SettingsScreen(
                     icon = DesignSystemRes.drawable.ic_sync_cloud,
                     attention = sync.attention,
                     onClick = { onExecuteIntent(SettingsIntent.OpenSync) },
+                    trailing = { Chevron() },
+                )
+            }
+            if (uiState.alertsSupported) {
+                ListRow(
+                    title = stringResource(Res.string.settings_notifications_title),
+                    icon = DesignSystemRes.drawable.ic_bell,
+                    onClick = { onExecuteIntent(SettingsIntent.OpenNotifications) },
                     trailing = { Chevron() },
                 )
             }

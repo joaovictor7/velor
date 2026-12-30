@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.root.RootNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.core.router.navstack.LocalTabRequests
 import app.velor.core.router.navstack.LocalTabReselections
 import app.velor.core.router.navstack.LocalTabSelector
 import app.velor.core.router.navstack.TabSelector
@@ -74,6 +76,7 @@ import app.velor.feature.root.resources.root_database_unreadable_title
 import app.velor.feature.root.resources.root_launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.stringResource
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.ui.resources.Res as UiRes
@@ -166,6 +169,13 @@ private fun RootShell(
     val backStack = rememberNavGraphBackStack(graphs, startKey)
     val navigator = remember { RootTabNavigator() }
     val reselections = remember { TabReselections() }
+    val tabRequests = LocalTabRequests.current
+    LaunchedEffect(tabRequests, tabKeys) {
+        tabRequests.pending.filterNotNull().collect { slot ->
+            navigator.select(backStack, tabKeys[slot.ordinal])
+            tabRequests.consume(slot)
+        }
+    }
     val selectedKey = backStack.lastOrNull()
     val destinations = RootTabSlot.entries.mapIndexed { index, slot ->
         val key = tabKeys[index]

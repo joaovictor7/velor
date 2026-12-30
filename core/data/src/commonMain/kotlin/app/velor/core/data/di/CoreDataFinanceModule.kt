@@ -9,6 +9,7 @@ import app.velor.core.data.sync.SyncBackgroundSchedule
 import app.velor.core.data.sync.SyncFailureReporter
 import app.velor.core.data.sync.SyncTriggers
 import app.velor.core.data.sync.observeConnection
+import app.velor.core.domain.finance.provider.AlertTapCenter
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.repository.SyncLocalStore
@@ -29,16 +30,22 @@ import app.velor.core.domain.finance.usecase.DeleteTagUseCase
 import app.velor.core.domain.finance.usecase.EditBalanceAdjustmentUseCase
 import app.velor.core.domain.finance.usecase.EditSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ExportFinanceDataUseCase
+import app.velor.core.domain.finance.usecase.FollowAlertTapsUseCase
 import app.velor.core.domain.finance.usecase.GetCategoryUsageUseCase
 import app.velor.core.domain.finance.usecase.GetDefaultEntryAccountUseCase
 import app.velor.core.domain.finance.usecase.GetTagUsageUseCase
+import app.velor.core.domain.finance.usecase.MarkAlertGroupReadUseCase
+import app.velor.core.domain.finance.usecase.MarkAllAlertsReadUseCase
+import app.velor.core.domain.finance.usecase.ObserveAlertsUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
 import app.velor.core.domain.finance.usecase.ObserveSyncStatusUseCase
 import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.ObserveUnreadAlertCountUseCase
 import app.velor.core.domain.finance.usecase.ObserveUnsentCategoriesUseCase
 import app.velor.core.domain.finance.usecase.ObserveUnsentTagsUseCase
 import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
+import app.velor.core.domain.finance.usecase.ReplanAlertsUseCase
 import app.velor.core.domain.finance.usecase.RestoreTagUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
@@ -123,6 +130,16 @@ internal val coreDataFinanceModule = module {
     factory { ApplyFinanceImportUseCase(get(), get(), get(), get(), get<DispatcherProvider>().default) }
     factory { GetDefaultEntryAccountUseCase(get(), get()) }
 
+    factory {
+        ObserveAlertsUseCase(get(), get(), get(), get(), get(), get(), get<DispatcherProvider>().default)
+    }
+    factoryOf(::ObserveUnreadAlertCountUseCase)
+    factoryOf(::MarkAllAlertsReadUseCase)
+    factoryOf(::MarkAlertGroupReadUseCase)
+    single {
+        ReplanAlertsUseCase(get(), get(), get(), get(), get(), get(), get(), get<DispatcherProvider>().default)
+    }
+
     single<SyncRemote> { BffSyncRemote(get(), get(), get()) }
     single {
         val completeOccurrences = get<CompleteMonthlyOccurrencesUseCase>()
@@ -152,6 +169,8 @@ internal val coreDataFinanceModule = module {
     single { ObserveUnsentTagsUseCase(store = get(), refusedIds = get<SyncNowUseCase>().refusedIds) }
     single<SyncFailureReporter> { AnalyticSyncFailureReporter(get()) }
     single { SyncBackgroundSchedule(get()) }
+    single { AlertTapCenter() }
+    single { FollowAlertTapsUseCase(get(), get(), get(), get(), get()) }
     single {
         val syncNow = get<SyncNowUseCase>()
         val principalCurrency = get<PrincipalCurrencySync>()

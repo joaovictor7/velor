@@ -1,6 +1,7 @@
 package app.velor.feature.settings.presentation.ui.settings.viewmodel
 
 import app.cash.turbine.test
+import app.velor.core.router.navkey.settings.NotificationSettingsNavKey
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.SignOutUseCase
 import app.velor.core.domain.enums.BuildType
@@ -84,6 +85,7 @@ class SettingsViewModelTest : BaseTest() {
         runSync: suspend () -> SyncOutcome = { SyncOutcome.Completed(emptyList()) },
         online: Boolean = true,
         dataOnDevice: Boolean = true,
+        alertsSupported: Boolean = false,
     ) = SettingsViewModel(
         analyticSender = analyticSender,
         appPreferencesRepository = preferences,
@@ -107,6 +109,7 @@ class SettingsViewModelTest : BaseTest() {
         runSync = runSync,
         isOnline = { online },
         dataOnDevice = dataOnDevice,
+        alertsSupported = alertsSupported,
     )
 
     private fun pending(count: Int = 2, phase: SyncPhase = SyncPhase.Pending) =
@@ -399,4 +402,29 @@ class SettingsViewModelTest : BaseTest() {
         assertNull(viewModel.uiState.value.signOutPrompt)
         verifySuspend(VerifyMode.not) { authRepository.signOut() }
     }
+
+    @Test
+    fun `GIVEN a platform with alerts WHEN the notifications row is tapped THEN its screen opens`() = runTest {
+        val viewModel = viewModel(alertsSupported = true)
+        assertTrue(viewModel.uiState.value.alertsSupported)
+
+        viewModel.uiEvent.test {
+            viewModel.executeIntent(SettingsIntent.OpenNotifications)
+
+            assertEquals(SettingsUiEvent.NavigateTo(NavigationModel(NotificationSettingsNavKey)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN a platform without alerts WHEN asked for notifications THEN the row is hidden and nothing opens`() =
+        runTest {
+            val viewModel = viewModel()
+            assertFalse(viewModel.uiState.value.alertsSupported)
+
+            viewModel.uiEvent.test {
+                viewModel.executeIntent(SettingsIntent.OpenNotifications)
+
+                expectNoEvents()
+            }
+        }
 }

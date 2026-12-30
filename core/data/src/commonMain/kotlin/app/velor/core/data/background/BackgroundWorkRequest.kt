@@ -11,6 +11,8 @@ data class BackgroundWorkRequest(
 )
 
 sealed interface BackgroundTrigger {
+    data object Once : BackgroundTrigger
+
     data class Periodic(val interval: Duration, val initialDelay: Duration = Duration.ZERO) : BackgroundTrigger {
         init {
             require(interval >= MIN_INTERVAL) { "Periodic interval must be at least $MIN_INTERVAL" }

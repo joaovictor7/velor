@@ -61,4 +61,25 @@
     <string name="home_top_value">%1$s · %2$s</string>
     <string name="home_top_percent">%1$s of the month</string>
     <string name="home_top_other">Other</string>
+    <string name="notifications_title">Notifications</string>
+    <plurals name="notifications_unread">
+        <item quantity="one">Notifications, %1$d unread</item>
+        <item quantity="other">Notifications, %1$d unread</item>
+    </plurals>
+    <string name="notifications_unread_row">unread</string>
+    <string name="notifications_date">%1$d %3$s</string>
+    <string name="notifications_was_due">Was due on %1$s</string>
+    <string name="notifications_statement">%1$s statement</string>
+    <string name="notifications_expected_on">Expected on %1$s</string>
+    <string name="notifications_statement_closing">Card statement closing on %1$s</string>
+    <string name="notifications_paid">paid</string>
+    <string name="notifications_received">received</string>
+    <string name="notifications_empty_title">No notifications</string>
+    <string name="notifications_empty_text">Overdue payments, expected income and card statements about to close show up here.</string>
+    <string name="notifications_error_title">Could not load your notifications</string>
+    <string name="notifications_error_text">Try again in a moment.</string>
+    <string name="notifications_ask_title">Turn on notifications?</string>
+    <string name="notifications_ask_text">Velor lets you know when a payment is overdue, on the day you expect income and the day before a card statement closes. You can change this in Settings.</string>
+    <string name="notifications_ask_confirm">Turn on</string>
+    <string name="notifications_ask_dismiss">Not now</string>
 </resources>

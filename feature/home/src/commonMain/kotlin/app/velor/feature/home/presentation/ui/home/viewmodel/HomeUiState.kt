@@ -36,6 +36,10 @@ internal data class HomeAccount(
 internal data class HomeUiState(
     val status: HomeStatus = HomeStatus.Loading,
     val syncAttention: Boolean = false,
+    val alertsSupported: Boolean = false,
+    val unreadAlerts: Int = 0,
+    val explanationShown: Boolean = true,
+    val hasSomethingToNotify: Boolean = false,
     val today: LocalDate? = null,
     val hasAccounts: Boolean = false,
     val currencyCode: String = FinanceLimits.DEFAULT_CURRENCY,
@@ -65,6 +69,9 @@ internal data class HomeUiState(
     val animateEntry: Boolean = true,
 ) {
     val entries get() = toResolve.map { it.entry } + recent
+
+    val explanationPending
+        get() = alertsSupported && !explanationShown && hasSomethingToNotify && status == HomeStatus.Ready
 
     fun refreshOverduePayment() = copy(overduePayment = overduePayment?.stillOverdueIn(entries))
 

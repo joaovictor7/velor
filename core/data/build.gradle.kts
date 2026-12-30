@@ -7,6 +7,7 @@ plugins {
 
 kotlin {
     targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
+        androidResources { enable = true }
         withDeviceTest {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
@@ -18,6 +19,7 @@ kotlin {
             implementation(projects.core.network)
             implementation(projects.core.analytic)
             implementation(libs.koin.core)
+            implementation(libs.kermit)
             implementation(libs.firebase.app)
             implementation(libs.kotlin.json.serializable)
             implementation(libs.okio)

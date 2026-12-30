@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.velor.core.designsystem.component.badge.AttentionDotBox
 import app.velor.core.designsystem.component.badge.unsentState
@@ -29,6 +31,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_chevron_right
+import app.velor.core.designsystem.resources.ic_flow_income
 import app.velor.core.designsystem.resources.ic_invoice
 import app.velor.core.designsystem.resources.ic_lock
 import app.velor.core.designsystem.theme.VelorTheme
@@ -38,10 +41,6 @@ import org.jetbrains.compose.resources.painterResource
 private val rowMinHeight = VelorTheme.sizing.controlLg
 private val rowVerticalPadding = VelorTheme.spacing.sm
 
-/**
- * Row of a list; with [onClick] all of it is the button. [leading] takes the place of [icon] for a mark of its own
- * size, such as a bank logo; it is decorative, so screen readers only hear the texts.
- */
 @Composable
 fun ListRow(
     modifier: Modifier = Modifier,
@@ -52,6 +51,8 @@ fun ListRow(
     icon: DrawableResource? = null,
     subtitleColor: Color = Color.Unspecified,
     attention: Boolean = false,
+    attentionColor: Color = VelorTheme.colors.expense,
+    attentionDescription: String? = null,
     unsent: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -67,6 +68,7 @@ fun ListRow(
                         Modifier
                     },
                 )
+                .attentionState(attentionDescription.takeIf { attention })
                 .unsentState(unsent)
                 .alpha(if (enabled) 1f else VelorTheme.opacity.disabled)
                 .defaultMinSize(minHeight = rowMinHeight)
@@ -77,7 +79,7 @@ fun ListRow(
             if (leading != null) {
                 Box(modifier = Modifier.clearAndSetSemantics { }) { leading() }
             } else if (icon != null) {
-                AttentionDotBox(visible = attention) { IconTile(icon = icon) }
+                AttentionDotBox(visible = attention, color = attentionColor) { IconTile(icon = icon) }
             }
             RowText(
                 modifier = Modifier.weight(1f),
@@ -90,6 +92,9 @@ fun ListRow(
         Divider()
     }
 }
+
+private fun Modifier.attentionState(description: String?): Modifier =
+    if (description == null) this else semantics(mergeDescendants = true) { stateDescription = description }
 
 @Composable
 fun SwitchRow(
@@ -174,6 +179,15 @@ private fun Preview() {
                         )
                     }
                 },
+            )
+            ListRow(
+                title = "Salário",
+                subtitle = "Previsto para 15/12 · R$ 5.200,00",
+                icon = Res.drawable.ic_flow_income,
+                attention = true,
+                attentionColor = VelorTheme.colors.accent,
+                attentionDescription = "não lida",
+                onClick = { },
             )
             ListRow(title = "Inter", subtitle = "077", leading = { Sigla(text = "IN") }, onClick = { })
             SwitchRow(

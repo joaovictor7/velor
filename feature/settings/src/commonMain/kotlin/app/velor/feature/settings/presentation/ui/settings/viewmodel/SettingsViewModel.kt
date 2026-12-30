@@ -14,6 +14,7 @@ import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.router.interfaces.SettingsEntryProvider
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.login.DevServerNavKey
+import app.velor.core.router.navkey.settings.NotificationSettingsNavKey
 import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
@@ -53,6 +54,7 @@ internal class SettingsViewModel(
     private val runSync: suspend () -> SyncOutcome,
     private val isOnline: () -> Boolean = { true },
     dataOnDevice: Boolean = true,
+    alertsSupported: Boolean = false,
 ) : BaseViewModel(), UiState<SettingsUiState>, UiEvent<SettingsUiEvent>, SettingsIntentReceiver {
 
     override val intentReceiver = this
@@ -64,6 +66,7 @@ internal class SettingsViewModel(
             showDevServer = bffEndpointRepository.isOverrideAllowed,
             entries = entryProviders.flatMap { it.entries }.sortedBy { it.order },
             dataOnDevice = dataOnDevice,
+            alertsSupported = alertsSupported,
         )
     )
     override val uiState = _uiState.asStateFlow()
@@ -121,6 +124,11 @@ internal class SettingsViewModel(
     override fun openSync() {
         if (_uiState.value.sync == null) return
         _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(SyncNavKey)))
+    }
+
+    override fun openNotifications() {
+        if (!_uiState.value.alertsSupported) return
+        _uiEvent.emitEvent(SettingsUiEvent.NavigateTo(NavigationModel(NotificationSettingsNavKey)))
     }
 
     override fun openEntry(navKey: NavKey) {

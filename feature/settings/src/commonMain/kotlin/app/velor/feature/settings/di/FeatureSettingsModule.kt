@@ -1,5 +1,8 @@
 package app.velor.feature.settings.di
 
+import app.velor.core.domain.finance.provider.AlertScheduler
+import app.velor.feature.settings.analytic.screen.NotificationSettingsScreenAnalytic
+import app.velor.feature.settings.presentation.ui.notifications.viewmodel.NotificationSettingsViewModel
 import app.velor.core.designsystem.component.toast.ToastCenterMessenger
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.ui.util.AsyncTaskUtils
@@ -78,6 +81,15 @@ val featureSettingsModule = module {
             runSync = { syncNow() },
             isOnline = { get<NetworkProvider>().canTryInternet },
             dataOnDevice = get<FinanceStorage>().keepsDataOnDevice,
+            alertsSupported = get<AlertScheduler>().isSupported,
+        )
+    }
+    viewModel {
+        NotificationSettingsViewModel(
+            analyticSender = get(),
+            alertPreferences = get(),
+            messenger = ToastCenterMessenger(get()),
+            asyncTaskUtils = AsyncTaskUtils(get(), NotificationSettingsScreenAnalytic),
         )
     }
 }

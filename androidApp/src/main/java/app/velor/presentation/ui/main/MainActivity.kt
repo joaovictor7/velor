@@ -1,5 +1,6 @@
 package app.velor.presentation.ui.main
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import app.velor.core.ui.extension.uiStateValue
 import app.velor.presentation.extension.systemBarStyles
 import app.velor.shared.App
+import app.velor.shared.handleAlertIntent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiState
 import app.velor.shared.presentation.ui.main.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -23,7 +25,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setSplashScreen()
         uiStateObserver()
+        if (savedInstanceState == null) handleAlertIntent(intent)
         setContent { App() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleAlertIntent(intent)
     }
 
     private fun uiStateObserver() = lifecycleScope.launch {

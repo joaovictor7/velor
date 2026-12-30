@@ -244,4 +244,12 @@
     <string name="sync_footer_web">Seus dados ficam na sua conta e são baixados toda vez que você abre o app.</string>
     <string name="sync_done">Sincronizado</string>
     <string name="sync_offline_toast">Sem internet. Tente quando a conexão voltar.</string>
+    <string name="settings_notifications_title">Notificações</string>
+    <string name="settings_notifications_overdue">Pagamento atrasado</string>
+    <string name="settings_notifications_overdue_hint">No dia seguinte ao vencimento</string>
+    <string name="settings_notifications_income">Recebimento previsto</string>
+    <string name="settings_notifications_income_hint">No dia previsto</string>
+    <string name="settings_notifications_statement">Fechamento da fatura</string>
+    <string name="settings_notifications_statement_hint">Um dia antes, nas contas com dia de fechamento</string>
+    <string name="settings_notifications_hour">Horário</string>
 </resources>
