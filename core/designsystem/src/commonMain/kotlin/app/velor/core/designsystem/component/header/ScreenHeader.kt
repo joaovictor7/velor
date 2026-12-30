@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
 import app.velor.core.designsystem.component.button.IconButton
@@ -23,7 +24,10 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.ic_back
+import app.velor.core.designsystem.resources.ic_bell
+import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_search
+import app.velor.core.designsystem.resources.ic_visibility
 import app.velor.core.designsystem.resources.toolbar_back_button_content_description
 import app.velor.core.designsystem.theme.VelorTheme
 import org.jetbrains.compose.resources.painterResource
@@ -33,15 +37,12 @@ private val headerHeight = VelorTheme.sizing.controlMd
 private val titleGap = VelorTheme.spacing.sm
 private val actionsGap = VelorTheme.spacing.xs
 
-/**
- * Title of a screen with its [actions]. [besideTitle] stays on the title line, next to the actions, and goes to a line
- * of its own below when the whole title does not fit with it.
- */
 @Composable
 fun ScreenHeader(
     modifier: Modifier = Modifier,
     title: String,
     compact: Boolean = false,
+    shrinkTitle: Boolean = false,
     onBack: (() -> Unit)? = null,
     besideTitle: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -52,14 +53,20 @@ fun ScreenHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(titleGap),
         ) {
-            Title(modifier = Modifier.weight(1f), title = title, compact = compact, onBack = onBack)
+            Title(
+                modifier = Modifier.weight(1f),
+                title = title,
+                compact = compact,
+                shrink = shrinkTitle,
+                onBack = onBack,
+            )
             if (actions != null) Actions(actions)
         }
     } else {
         Layout(
             modifier = modifier.fillMaxWidth(),
             contents = listOf(
-                { Title(title = title, compact = compact, onBack = onBack) },
+                { Title(title = title, compact = compact, shrink = false, onBack = onBack) },
                 { Box { besideTitle() } },
                 { Actions(actions) },
             ),
@@ -89,7 +96,13 @@ fun ScreenHeader(
 }
 
 @Composable
-private fun Title(modifier: Modifier = Modifier, title: String, compact: Boolean, onBack: (() -> Unit)?) {
+private fun Title(
+    modifier: Modifier = Modifier,
+    title: String,
+    compact: Boolean,
+    shrink: Boolean,
+    onBack: (() -> Unit)?,
+) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -108,7 +121,8 @@ private fun Title(modifier: Modifier = Modifier, title: String, compact: Boolean
             text = title,
             variant = if (compact) TextVariant.Title else TextVariant.Display,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = if (shrink) TextOverflow.Clip else TextOverflow.Ellipsis,
+            shrinkToFit = shrink,
         )
     }
 }
@@ -142,6 +156,24 @@ private fun Preview() {
             ) {
                 IconButton(onClick = { }) {
                     Icon(painter = painterResource(Res.drawable.ic_search), contentDescription = null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@Preview(name = "320dp, three actions", widthDp = 320)
+private fun ShrinkTitlePreview() {
+    VelorTheme {
+        ScreenHeader(
+            modifier = Modifier.padding(VelorTheme.spacing.md),
+            title = "Dezembro",
+            shrinkTitle = true,
+        ) {
+            listOf(Res.drawable.ic_visibility, Res.drawable.ic_bell, Res.drawable.ic_config_filled).forEach { icon ->
+                IconButton(onClick = { }) {
+                    Icon(painter = painterResource(icon), contentDescription = null)
                 }
             }
         }

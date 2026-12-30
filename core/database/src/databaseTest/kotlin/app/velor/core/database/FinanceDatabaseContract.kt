@@ -1,6 +1,7 @@
 package app.velor.core.database
 
 import app.velor.core.database.entity.AccountEntity
+import app.velor.core.database.entity.AlertEntity
 import app.velor.core.database.entity.CategoryEntity
 import app.velor.core.database.entity.SyncStateEntity
 import app.velor.core.database.entity.TransactionEntity
@@ -876,6 +877,119 @@ abstract class FinanceDatabaseContract {
         seriesId = null, installmentNumber = null, occurrenceMonth = null, autoSettle = true,
         createdAt = 1, updatedAt = 1,
     )
+
+    @Test
+    fun replanningReplacesOnlyTheUpcomingAlertsAndKeepsThePassedOnesAndTheirReading() = runTest {
+        val user = "user-alerts-replan"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(
+            listOf(alert("passed", 1_000), alert("kept", 5_000), alert("dropped", 6_000)),
+            now = 0,
+            discardBefore = 0,
+        )
+        dao.markAllRead(1_000)
+
+        val upcoming = dao.replaceUpcoming(listOf(alert("kept", 5_000), alert("new", 7_000)), 2_000, 0)
+
+        assertEquals(listOf("kept", "new"), upcoming.map { it.id })
+        assertEquals(
+            listOf("passed" to true, "kept" to false, "new" to false),
+            dao.observeAll().first().map { it.id to it.read },
+        )
+        finish(user)
+    }
+
+    @Test
+    fun replanningWithoutAnyPlannedAlertNeitherRemovesNorUnreadsThePassedOnes() = runTest {
+        val user = "user-alerts-empty-plan"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(listOf(alert("passed", 1_000), alert("future", 5_000)), now = 0, discardBefore = 0)
+        dao.markAllRead(1_000)
+
+        val upcoming = dao.replaceUpcoming(emptyList(), now = 2_000, discardBefore = 0)
+
+        assertEquals(emptyList(), upcoming)
+        assertEquals(listOf("passed" to true), dao.observeAll().first().map { it.id to it.read })
+        finish(user)
+    }
+
+    @Test
+    fun aPlannedAlertAlreadyDeliveredIsNeitherRecreatedNorUnread() = runTest {
+        val user = "user-alerts-delivered"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(listOf(alert("a", 1_000)), now = 0, discardBefore = 0)
+        dao.markAllRead(1_000)
+
+        dao.replaceUpcoming(listOf(alert("a", 1_000)), now = 2_000, discardBefore = 0)
+        val upcoming = dao.replaceUpcoming(listOf(alert("a", 9_000)), now = 2_000, discardBefore = 0)
+
+        assertEquals(emptyList(), upcoming)
+        assertEquals(listOf(alert("a", 1_000).copy(read = true)), dao.observeAll().first())
+        finish(user)
+    }
+
+    @Test
+    fun anAlertStillAheadKeepsTheOldInstantWhenItsNewTimeAlreadyPassed() = runTest {
+        val user = "user-alerts-earlier-hour"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(listOf(alert("today", 9_000)), now = 1_000, discardBefore = 0)
+
+        val upcoming = dao.replaceUpcoming(listOf(alert("today", 2_000)), now = 3_000, discardBefore = 0)
+
+        assertEquals(listOf(alert("today", 9_000)), upcoming)
+        finish(user)
+    }
+
+    @Test
+    fun anAlertNeverPlannedWhoseTimeAlreadyPassedIsNotCreated() = runTest {
+        val user = "user-alerts-retroactive"
+        val dao = database(user).alertDao()
+
+        dao.replaceUpcoming(listOf(alert("past", 1_000), alert("now", 2_000)), now = 2_000, discardBefore = 0)
+
+        assertEquals(emptyList(), dao.observeAll().first())
+        finish(user)
+    }
+
+    @Test
+    fun alertsOlderThanTheCutAreDiscarded() = runTest {
+        val user = "user-alerts-cut"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(listOf(alert("old", 999), alert("edge", 1_000)), now = 0, discardBefore = 0)
+
+        dao.replaceUpcoming(listOf(alert("old", 999), alert("edge", 1_000)), now = 5_000, discardBefore = 1_000)
+
+        assertEquals(listOf("edge"), dao.observeAll().first().map { it.id })
+        finish(user)
+    }
+
+    @Test
+    fun markingAllReadStopsAtTheGivenInstantAndMarkingAGroupAtItsTypeAndDay() = runTest {
+        val user = "user-alerts-read"
+        val dao = database(user).alertDao()
+        dao.replaceUpcoming(
+            listOf(
+                alert("a", 1_000),
+                alert("b", 2_000),
+                alert("c", 3_000, type = "EXPECTED_INCOME"),
+                alert("d", 3_000, day = "2026-06-11"),
+                alert("e", 3_000),
+            ),
+            now = 0,
+            discardBefore = 0,
+        )
+        suspend fun read() = dao.observeAll().first().filter { it.read }.map { it.id }.toSet()
+
+        dao.markAllRead(1_000)
+        assertEquals(setOf("a"), read())
+
+        dao.markGroupRead("OVERDUE_PAYMENT", "2026-06-10")
+        assertEquals(setOf("a", "b", "e"), read())
+        finish(user)
+    }
+
+    private fun alert(id: String, notifyAt: Long, type: String = "OVERDUE_PAYMENT", day: String = "2026-06-10") =
+        AlertEntity(id = id, type = type, targetId = "target-$id", day = day, notifyAt = notifyAt)
 
     private companion object {
         const val WAIT_MS = 10_000L

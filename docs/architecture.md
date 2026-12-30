@@ -220,7 +220,7 @@ Exemplo real: `MainViewModel` (`shared`) e `RootViewModel` (`feature:root`).
 ## 15. Passo a passo: criar uma feature
 
 1. **Módulo**: crie `feature/<nome>/build.gradle.kts` com `velor.kmp.library`, `velor.kmp.compose` e `velor.kmp.test`; inclua `include(":feature:<nome>")` no `settings.gradle.kts` e dependências em `core:*` por `projects.core.*`.
-2. **NavKey**: crie um `@Serializable data object/class XNavKey : NavKey` (no módulo da feature, ou no `core:router` se outros módulos precisarem navegar até ela).
+2. **NavKey**: crie um `@Serializable data object/class XNavKey : NavKey` (no módulo da feature, ou no `core:router` se outros módulos precisarem navegar até ela). Tela com trabalho em andamento que uma navegação externa não pode descartar (criar, editar, importar) usa `OngoingWorkNavKey` no lugar de `NavKey`.
 3. **MVI**: `XUiState`, `XIntent`, `XIntentReceiver`, `XUiEvent` e `XViewModel : BaseViewModel(), UiState<...>, UiEvent<...>, XIntentReceiver`.
 4. **Tela**: composable stateless em `presentation/ui/<nome>`; textos em `composeResources/values` e `values-pt`.
 5. **NavGraph**: implemente `NavGraph` (ou `RootFeatureNavGraph` para registrar uma aba no casco) com `registerEntries()` e `registerNavKeys()`.

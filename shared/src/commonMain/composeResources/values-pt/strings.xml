@@ -1,0 +1,28 @@
+<resources>
+    <string name="alert_channel">Notificações</string>
+    <string name="alert_unnamed">Outros</string>
+    <string name="alert_due_yesterday">%1$s venceu ontem</string>
+    <string name="alert_on_statement">%1$s, fatura de %2$s</string>
+    <string name="alert_due_yesterday_unnamed">Venceu ontem</string>
+    <string name="alert_on_statement_unnamed">Fatura de %1$s</string>
+    <string name="alert_expected_today_unnamed">Previsto para hoje</string>
+    <string name="alert_two_names">%1$s e %2$s</string>
+    <string name="alert_more_names">%1$s, %2$s e mais %3$d</string>
+    <string name="alert_with_amount">%1$s · %2$s</string>
+    <plurals name="alert_overdue_title">
+        <item quantity="one">Pagamento atrasado</item>
+        <item quantity="other">%1$d pagamentos atrasados</item>
+    </plurals>
+    <plurals name="alert_income_title">
+        <item quantity="one">Recebimento previsto para hoje</item>
+        <item quantity="other">%1$d recebimentos previstos para hoje</item>
+    </plurals>
+    <plurals name="alert_statement_title">
+        <item quantity="one">Fatura fecha amanhã</item>
+        <item quantity="other">%1$d faturas fecham amanhã</item>
+    </plurals>
+    <plurals name="alert_statement_body">
+        <item quantity="one">%1$s · compras de hoje ainda entram nela</item>
+        <item quantity="other">%1$s · compras de hoje ainda entram nelas</item>
+    </plurals>
+</resources>

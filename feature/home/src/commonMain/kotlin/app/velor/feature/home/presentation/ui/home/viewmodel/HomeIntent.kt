@@ -16,6 +16,14 @@ internal sealed interface HomeIntent : Intent<HomeIntentReceiver> {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.openSettings()
     }
 
+    data object OpenNotifications : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.openNotifications()
+    }
+
+    data object NotificationsExplained : HomeIntent {
+        override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.notificationsExplained()
+    }
+
     data class SetHideValues(private val hidden: Boolean) : HomeIntent {
         override fun execute(intentReceiver: HomeIntentReceiver) = intentReceiver.setHideValues(hidden)
     }

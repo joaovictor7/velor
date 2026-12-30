@@ -8,16 +8,22 @@ import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
 import app.velor.core.designsystem.component.toast.ToastCenter
 import app.velor.core.designsystem.resources.Res
 import app.velor.core.designsystem.resources.sync_data_updated
+import app.velor.core.domain.finance.model.AlertTarget
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.sync.SyncTrigger
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.model.auth.StartDestination
 import app.velor.core.domain.repository.AppPreferencesRepository
 import app.velor.core.router.enums.NavigationMode
+import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.interfaces.NavGraph
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.login.WelcomeNavKey
 import app.velor.core.router.navkey.root.RootNavKey
+import app.velor.core.router.navkey.transactions.LedgerFilter
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
 import app.velor.core.ui.base.BaseViewModel
 import app.velor.core.ui.interfaces.UiEvent
 import app.velor.core.ui.interfaces.UiState
@@ -31,8 +37,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -54,6 +62,8 @@ class MainViewModel internal constructor(
     private val savedState: SavedStateHandle,
     private val newSyncData: Flow<Unit>,
     private val dataUpdatedMessage: suspend () -> String = { getString(Res.string.sync_data_updated) },
+    private val followAlertTaps: (suspend (AlertTarget) -> Boolean) -> Flow<AlertTarget> = { emptyFlow() },
+    private val replanAlerts: suspend () -> Unit = {},
 ) : BaseViewModel(), UiState<MainUiState>, UiEvent<MainUiEvent>, MainIntentReceiver {
 
     override val intentReceiver = this
@@ -68,12 +78,17 @@ class MainViewModel internal constructor(
 
     private var syncScreenVisible = false
 
+    private val shownNavKey = MutableStateFlow<NavKey?>(null)
+
+    private val ongoingWork = MutableStateFlow<Boolean?>(null)
+
     init {
         appThemeObservable()
         hideValuesObservable()
         sessionObservable()
         newSyncDataObservable()
         startNavigation()
+        alertTargetObservable()
     }
 
     override fun resumed() {
@@ -81,8 +96,18 @@ class MainViewModel internal constructor(
         syncTrigger.onAppResumed()
     }
 
+    override fun notificationsGranted() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask { replanAlerts() }
+        }
+    }
+
     override fun syncScreenVisibilityChanged(visible: Boolean) {
         syncScreenVisible = visible
+    }
+
+    override fun ongoingWorkVisibilityChanged(open: Boolean) {
+        ongoingWork.value = open
     }
 
     private fun startNavigation() {
@@ -95,6 +120,7 @@ class MainViewModel internal constructor(
             }
             _uiState.update { it.setFirstNavKey(currentNavKey) }
             emitWhenCollected(startEvent(currentNavKey))
+            shownNavKey.value = currentNavKey
             asyncTaskUtils.runFlowTask(
                 flow = observeAuthState()
             ) { navKey ->
@@ -102,6 +128,7 @@ class MainViewModel internal constructor(
                     currentNavKey = navKey
                     if (navKey == RootNavKey) toastCenter.state.clear()
                     emitWhenCollected(replaceStack(navKey))
+                    shownNavKey.value = navKey
                 }
             }
         }
@@ -130,6 +157,33 @@ class MainViewModel internal constructor(
 
     private fun replaceStack(navKey: NavKey) =
         MainUiEvent.NavigateTo(NavigationModel(navKey, NavigationMode.REMOVE_ALL_SCREENS_STACK))
+
+    private fun alertTargetObservable() {
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask {
+                followAlertTaps(::canShow).collect { target ->
+                    shownNavKey.first { it == RootNavKey }
+                    emitWhenCollected(openAlert(target))
+                }
+            }
+        }
+    }
+
+    private suspend fun canShow(target: AlertTarget): Boolean {
+        if (target != AlertTarget.Accounts) return true
+        shownNavKey.first { it == RootNavKey }
+        return !ongoingWork.filterNotNull().first()
+    }
+
+    private fun openAlert(target: AlertTarget) = when (target) {
+        is AlertTarget.Entry -> openOverHome(TransactionDetailNavKey(target.transactionId))
+        is AlertTarget.Account -> openOverHome(AccountDetailNavKey(target.accountId))
+        AlertTarget.ToResolve -> openOverHome(LedgerNavKey(filter = LedgerFilter.TO_RESOLVE))
+        AlertTarget.Ledger -> openOverHome(LedgerNavKey())
+        AlertTarget.Accounts -> MainUiEvent.OpenAboveRoot(RootTabSlot.ACCOUNTS)
+    }
+
+    private fun openOverHome(navKey: NavKey) = MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, navKey)
 
     private fun emitWhenCollected(event: MainUiEvent) {
         viewModelScope.launch {

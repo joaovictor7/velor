@@ -4,6 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import app.velor.core.router.navkey.login.UnavailableNavKey
 import androidx.navigation3.runtime.NavKey
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.filter
+import app.velor.core.router.navkey.transactions.TransactionDetailNavKey
+import app.velor.core.router.navkey.transactions.LedgerNavKey
+import app.velor.core.router.navkey.transactions.LedgerFilter
+import app.velor.core.router.navkey.accounts.AccountDetailNavKey
+import app.velor.core.router.enums.RootTabSlot
+import app.velor.core.domain.finance.model.AlertTarget
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.auth.usecase.ObserveAuthStateUseCase
 import app.velor.core.auth.usecase.ResolveStartDestinationUseCase
@@ -55,6 +63,10 @@ class MainViewModelTest : BaseTest() {
     private val authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
     private val newSyncData = MutableSharedFlow<Unit>()
     private var message: suspend () -> String = { "updated" }
+    private val tapped = MutableSharedFlow<AlertTarget>(replay = 1)
+    private val shown = mutableListOf<AlertTarget>()
+    private var replans = 0
+    private var replan: suspend () -> Unit = {}
 
     private fun user(userId: String = "user-1", emailVerified: Boolean = true) = AuthState.SignedIn(
         AuthUser(
@@ -85,6 +97,8 @@ class MainViewModelTest : BaseTest() {
             savedState = savedState,
             newSyncData = newSyncData,
             dataUpdatedMessage = { message() },
+            followAlertTaps = { canShow -> tapped.filter { canShow(it) }.onEach { shown += it } },
+            replanAlerts = { replans++; replan() },
         )
     }
 
@@ -262,7 +276,7 @@ class MainViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the synchronization screen open WHEN new data arrives THEN nothing shows, not even later`() = runTest {
+    fun `GIVEN the synchronization screen open WHEN new data arrives THEN nothing shows even later`() = runTest {
         val viewModel = viewModel()
         viewModel.executeIntent(MainIntent.SyncScreenVisibilityChanged(true))
 
@@ -298,5 +312,111 @@ class MainViewModelTest : BaseTest() {
         newSyncData.emit(Unit)
 
         assertEquals("updated", toastCenter.state.current?.message)
+    }
+
+    @Test
+    fun `GIVEN a tapped alert WHEN the root is shown THEN each target opens above it`() = runTest {
+        authState.value = user()
+        val cases = listOf(
+            AlertTarget.Entry("t1") to
+                MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, TransactionDetailNavKey("t1")),
+            AlertTarget.Account("card") to
+                MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, AccountDetailNavKey("card")),
+            AlertTarget.ToResolve to
+                MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, LedgerNavKey(filter = LedgerFilter.TO_RESOLVE)),
+            AlertTarget.Ledger to MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, LedgerNavKey()),
+        )
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            cases.forEach { (target, event) ->
+                tapped.emit(target)
+                assertEquals(event, awaitItem())
+            }
+        }
+    }
+
+    @Test
+    fun `GIVEN a tapped alert without session WHEN the user signs in THEN the target opens after the root`() = runTest {
+        authState.value = AuthState.SignedOut
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(WelcomeNavKey), awaitItem())
+            tapped.emit(AlertTarget.Entry("t1"))
+            expectNoEvents()
+
+            authState.value = user()
+
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            assertEquals(
+                MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, TransactionDetailNavKey("t1")),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `GIVEN no form open WHEN the tapped alert leads to the accounts THEN the tab opens`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            tapped.emit(AlertTarget.Accounts)
+            expectNoEvents()
+            assertTrue(shown.isEmpty())
+
+            viewModel.executeIntent(MainIntent.OngoingWorkVisibilityChanged(false))
+
+            assertEquals(MainUiEvent.OpenAboveRoot(RootTabSlot.ACCOUNTS), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN a form open WHEN the tapped alert leads to the accounts THEN nothing leaves the form`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            viewModel.executeIntent(MainIntent.OngoingWorkVisibilityChanged(true))
+            tapped.emit(AlertTarget.Accounts)
+            viewModel.executeIntent(MainIntent.OngoingWorkVisibilityChanged(false))
+
+            expectNoEvents()
+            assertTrue(shown.isEmpty())
+        }
+    }
+
+    @Test
+    fun `GIVEN a form open WHEN the tapped alert leads to an entry THEN it opens over the form`() = runTest {
+        authState.value = user()
+        val viewModel = viewModel()
+
+        viewModel.uiEvent.test {
+            assertEquals(navigateTo(RootNavKey), awaitItem())
+            viewModel.executeIntent(MainIntent.OngoingWorkVisibilityChanged(true))
+            tapped.emit(AlertTarget.Entry("t1"))
+
+            assertEquals(
+                MainUiEvent.OpenAboveRoot(RootTabSlot.HOME, TransactionDetailNavKey("t1")),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `GIVEN the permission granted WHEN told once THEN the alerts are planned once even after a failure`() = runTest {
+        replan = { error("storage") }
+        val viewModel = viewModel()
+
+        viewModel.executeIntent(MainIntent.NotificationsGranted)
+        assertEquals(1, replans)
+        replan = {}
+        viewModel.executeIntent(MainIntent.NotificationsGranted)
+
+        assertEquals(2, replans)
     }
 }

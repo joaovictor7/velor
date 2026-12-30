@@ -244,4 +244,12 @@
     <string name="sync_footer_web">Your data lives in your account and is downloaded every time you open the app.</string>
     <string name="sync_done">Synced</string>
     <string name="sync_offline_toast">No internet. Try again when you are back online.</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_overdue">Overdue payment</string>
+    <string name="settings_notifications_overdue_hint">The day after it is due</string>
+    <string name="settings_notifications_income">Expected income</string>
+    <string name="settings_notifications_income_hint">On the expected day</string>
+    <string name="settings_notifications_statement">Card statement closing</string>
+    <string name="settings_notifications_statement_hint">One day before, for accounts with a closing day</string>
+    <string name="settings_notifications_hour">Time</string>
 </resources>

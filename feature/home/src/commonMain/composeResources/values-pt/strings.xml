@@ -61,4 +61,25 @@
     <string name="home_top_value">%1$s · %2$s</string>
     <string name="home_top_percent">%1$s do mês</string>
     <string name="home_top_other">Outros</string>
+    <string name="notifications_title">Notificações</string>
+    <plurals name="notifications_unread">
+        <item quantity="one">Notificações, %1$d não lida</item>
+        <item quantity="other">Notificações, %1$d não lidas</item>
+    </plurals>
+    <string name="notifications_unread_row">não lida</string>
+    <string name="notifications_date">%1$d de %2$s</string>
+    <string name="notifications_was_due">Venceu em %1$s</string>
+    <string name="notifications_statement">Fatura de %1$s</string>
+    <string name="notifications_expected_on">Previsto para %1$s</string>
+    <string name="notifications_statement_closing">Fechamento da fatura em %1$s</string>
+    <string name="notifications_paid">pago</string>
+    <string name="notifications_received">recebido</string>
+    <string name="notifications_empty_title">Nenhuma notificação</string>
+    <string name="notifications_empty_text">Pagamentos atrasados, recebimentos previstos e faturas perto de fechar aparecem aqui.</string>
+    <string name="notifications_error_title">Não foi possível carregar suas notificações</string>
+    <string name="notifications_error_text">Tente novamente em instantes.</string>
+    <string name="notifications_ask_title">Ativar notificações?</string>
+    <string name="notifications_ask_text">O Velor avisa quando um pagamento atrasa, no dia de um recebimento e um dia antes de a fatura fechar. Você pode mudar isso em Ajustes.</string>
+    <string name="notifications_ask_confirm">Ativar</string>
+    <string name="notifications_ask_dismiss">Agora não</string>
 </resources>

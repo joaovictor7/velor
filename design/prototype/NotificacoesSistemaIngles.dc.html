@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notificações do sistema · inglês</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1240px;height:844px;box-sizing:border-box;padding:32px;background:#E7EBF1;color:#0A1628;font-family:'Schibsted Grotesk',system-ui,sans-serif;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start">
+<sc-for list="{{colunas}}" as="c" hint-placeholder-count="3"><section style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:16px;line-height:22px;font-weight:700">{{c.t}}</h2>
+<sc-for list="{{c.avisos}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:12px;padding:12px 16px;border-radius:20px;background:#FFFFFF"><span aria-hidden="true" style="width:36px;height:36px;flex:none;border-radius:12px;background:#0B2545;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">V</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:16px;color:#56627A"><span>Velor</span><span style="font-family:'Spline Sans Mono',ui-monospace,monospace">09:00</span></span><span style="font-size:15px;line-height:20px;font-weight:600">{{a.t}}</span><span style="font-size:14px;line-height:20px">{{a.d}}</span></span></div><span style="font-size:13px;line-height:16px;padding:0 16px;color:#56627A">{{a.abre}}</span></div></sc-for></section></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ingles":{"editor":"boolean","default":true,"section":"Protótipo"},"$preview":{"width":1240,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const en = this.props.ingles ?? true, a = (t, d, abre) => ({ t, d, abre });
+    const pt = [
+      { t: 'Um item no dia', avisos: [
+        a('Pagamento atrasado', 'Energia venceu ontem · R$ 142,35', 'Abre o detalhe do lançamento'),
+        a('Pagamento atrasado', 'Geladeira, fatura de novembro · R$ 320,00', 'Abre o detalhe do lançamento'),
+        a('Recebimento previsto para hoje', 'Salário · R$ 5.200,00', 'Abre o detalhe do lançamento'),
+        a('Fatura fecha amanhã', 'Inter · compras de hoje ainda entram nela', 'Abre o detalhe da conta')] },
+      { t: 'Vários itens no dia', avisos: [
+        a('2 pagamentos atrasados', 'Energia e Internet · R$ 236,37', 'Abre o Extrato em “A resolver”'),
+        a('3 pagamentos atrasados', 'Energia, Internet e mais 1 · R$ 556,37', 'Abre o Extrato em “A resolver”'),
+        a('2 recebimentos previstos para hoje', 'Salário e Reembolso médico · R$ 5.540,00', 'Abre o Extrato em “A resolver”'),
+        a('2 faturas fecham amanhã', 'Inter e Nubank · compras de hoje ainda entram nelas', 'Abre a aba Contas')] },
+      { t: 'Sem valor', avisos: [
+        a('Pagamento atrasado', 'Energia venceu ontem', 'Modo privacidade ligado'),
+        a('3 pagamentos atrasados', 'Energia, Internet e mais 1', 'Modo privacidade ligado, ou moedas diferentes')] }];
+    const ing = [
+      { t: 'One item on the day', avisos: [
+        a('Overdue payment', 'Electricity was due yesterday · R$ 142,35', 'Opens the entry details'),
+        a('Overdue payment', 'Fridge, November statement · R$ 320,00', 'Opens the entry details'),
+        a('Incoming payment expected today', 'Salary · R$ 5.200,00', 'Opens the entry details'),
+        a('Card statement closes tomorrow', 'Inter · purchases made today are still included', 'Opens the account details')] },
+      { t: 'Several items on the day', avisos: [
+        a('2 overdue payments', 'Electricity and Internet · R$ 236,37', 'Opens Statement on “To resolve”'),
+        a('3 overdue payments', 'Electricity, Internet and 1 more · R$ 556,37', 'Opens Statement on “To resolve”'),
+        a('2 incoming payments expected today', 'Salary and Medical refund · R$ 5.540,00', 'Opens Statement on “To resolve”'),
+        a('2 card statements close tomorrow', 'Inter and Nubank · purchases made today are still included', 'Opens the Accounts tab')] },
+      { t: 'Without amounts', avisos: [
+        a('Overdue payment', 'Electricity was due yesterday', 'Privacy mode on'),
+        a('3 overdue payments', 'Electricity, Internet and 1 more', 'Privacy mode on, or different currencies')] }];
+    return { colunas: en ? ing : pt };
+  }
+}
+</script>
+</body>
+</html>

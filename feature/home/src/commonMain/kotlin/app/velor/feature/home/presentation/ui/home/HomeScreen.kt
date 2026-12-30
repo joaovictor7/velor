@@ -41,6 +41,7 @@ import app.velor.core.designsystem.component.button.Button
 import app.velor.core.designsystem.component.button.IconButton
 import app.velor.core.designsystem.component.button.enums.IconButtonStyle
 import app.velor.core.designsystem.component.currency.OtherCurrencies
+import app.velor.core.designsystem.component.dialog.ConfirmDialog
 import app.velor.core.designsystem.component.empty.EmptyState
 import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.ScreenHeader
@@ -66,6 +67,7 @@ import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.composition.LocalWindowWidthClass
 import app.velor.core.designsystem.resources.Res as DesignSystemRes
 import app.velor.core.designsystem.resources.hero_free_per_day
+import app.velor.core.designsystem.resources.ic_bell
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_config_filled
 import app.velor.core.designsystem.resources.ic_visibility
@@ -80,9 +82,13 @@ import app.velor.core.designsystem.util.shortMonthName
 import app.velor.core.designsystem.window.WindowWidthClass
 import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
+import app.velor.core.router.navkey.root.RootNavKey
+import app.velor.core.router.navstack.LocalMainNavBackStack
 import app.velor.core.router.navstack.LocalTabSelector
 import app.velor.core.router.navstack.OnTabReselected
 import app.velor.core.ui.interfaces.Intent
+import app.velor.core.ui.notification.NotificationPermissionStatus
+import app.velor.core.ui.notification.rememberNotificationPermission
 import app.velor.core.ui.resources.Res as UiRes
 import app.velor.core.ui.resources.settings
 import app.velor.core.ui.resources.settings_attention
@@ -136,6 +142,12 @@ import app.velor.feature.home.resources.home_top_other
 import app.velor.feature.home.resources.home_top_percent
 import app.velor.feature.home.resources.home_top_title
 import app.velor.feature.home.resources.home_top_value
+import app.velor.feature.home.resources.notifications_ask_confirm
+import app.velor.feature.home.resources.notifications_ask_dismiss
+import app.velor.feature.home.resources.notifications_ask_text
+import app.velor.feature.home.resources.notifications_ask_title
+import app.velor.feature.home.resources.notifications_title
+import app.velor.feature.home.resources.notifications_unread
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
@@ -210,6 +222,12 @@ internal fun HomeScreen(
     if (showBreakdown && breakdownAvailable && today != null) {
         FreePerDaySheet(uiState = uiState, today = today, onDismiss = { showBreakdown = false })
     }
+    if (uiState.alertsSupported) {
+        NotificationsExplanation(
+            visible = uiState.explanationPending && !showBreakdown && uiState.overduePayment == null,
+            onAnswered = { onExecuteIntent(HomeIntent.NotificationsExplained) },
+        )
+    }
     OverduePaymentDialog(
         entry = uiState.overduePayment,
         today = uiState.today,
@@ -219,11 +237,30 @@ internal fun HomeScreen(
 }
 
 @Composable
+private fun NotificationsExplanation(visible: Boolean, onAnswered: () -> Unit) {
+    val permission = rememberNotificationPermission()
+    if (!visible || permission.status != NotificationPermissionStatus.NOT_REQUESTED) return
+    if (LocalMainNavBackStack.current.lastOrNull() != RootNavKey) return
+    ConfirmDialog(
+        title = stringResource(Res.string.notifications_ask_title),
+        text = stringResource(Res.string.notifications_ask_text),
+        confirmLabel = stringResource(Res.string.notifications_ask_confirm),
+        dismissLabel = stringResource(Res.string.notifications_ask_dismiss),
+        onConfirm = {
+            permission.request()
+            onAnswered()
+        },
+        onDismiss = onAnswered,
+    )
+}
+
+@Composable
 private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntentReceiver>) -> Unit) {
     val hidden = LocalPrivacy.current
     val title = uiState.today?.let { fullMonthName(it.month.ordinal + 1) } ?: stringResource(Res.string.home_title)
     ScreenHeader(
         title = title,
+        shrinkTitle = true,
         actions = {
             IconButton(
                 style = if (hidden) IconButtonStyle.Filled else IconButtonStyle.Outlined,
@@ -241,6 +278,24 @@ private fun HomeHeader(uiState: HomeUiState, onExecuteIntent: (Intent<HomeIntent
                         if (hidden) Res.string.home_show_values else Res.string.home_hide_values,
                     ),
                 )
+            }
+            if (uiState.alertsSupported) {
+                IconButton(onClick = { onExecuteIntent(HomeIntent.OpenNotifications) }) {
+                    AttentionDotBox(
+                        visible = uiState.unreadAlerts > 0,
+                        color = VelorTheme.colors.accent,
+                        description = pluralStringResource(
+                            Res.plurals.notifications_unread,
+                            uiState.unreadAlerts,
+                            uiState.unreadAlerts,
+                        ),
+                    ) {
+                        Icon(
+                            painter = painterResource(DesignSystemRes.drawable.ic_bell),
+                            contentDescription = stringResource(Res.string.notifications_title),
+                        )
+                    }
+                }
             }
             if (LocalWindowWidthClass.current == WindowWidthClass.Compact) {
                 IconButton(onClick = { onExecuteIntent(HomeIntent.OpenSettings) }) {
@@ -385,7 +440,11 @@ private fun ToResolveSection(uiState: HomeUiState, onExecuteIntent: (Intent<Home
                 formatMoney(it.cents, it.currency, showPlus = true)
             }
             Text(
-                modifier = Modifier.padding(start = VelorTheme.spacing.xxs, top = VelorTheme.spacing.xs, end = VelorTheme.spacing.xxs),
+                modifier = Modifier.padding(
+                    start = VelorTheme.spacing.xxs,
+                    top = VelorTheme.spacing.xs,
+                    end = VelorTheme.spacing.xxs,
+                ),
                 text = stringResource(Res.string.home_resolve_totals, totals),
                 variant = TextVariant.Caption,
                 color = VelorTheme.colors.muted,

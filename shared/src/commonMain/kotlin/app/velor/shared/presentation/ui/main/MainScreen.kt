@@ -3,6 +3,10 @@ package app.velor.shared.presentation.ui.main
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -24,9 +28,16 @@ import app.velor.core.designsystem.theme.VelorTheme
 import app.velor.core.designsystem.window.WindowSizeProvider
 import app.velor.core.router.extension.navigateTo
 import app.velor.core.router.extension.resumeAt
+import app.velor.core.router.extension.showAboveRoot
+import app.velor.core.router.extension.showOnTop
+import app.velor.core.router.navkey.OngoingWorkNavKey
 import app.velor.core.router.navkey.settings.SyncNavKey
 import app.velor.core.router.navstack.LocalMainNavBackStack
+import app.velor.core.router.navstack.LocalTabRequests
+import app.velor.core.router.navstack.TabRequests
 import app.velor.core.router.navstack.rememberNavGraphBackStack
+import app.velor.core.ui.notification.NotificationPermissionStatus
+import app.velor.core.ui.notification.rememberNotificationPermission
 import app.velor.core.ui.util.UiEventsObserver
 import app.velor.shared.presentation.ui.main.viewmodel.MainIntent
 import app.velor.shared.presentation.ui.main.viewmodel.MainUiEvent
@@ -65,7 +76,11 @@ private fun Navigation(
     val reduceMotion = LocalReduceMotion.current
     val transitions = remember(reduceMotion) { if (reduceMotion) noNavTransitions() else platformNavTransitions() }
     val sceneStrategies = remember { listOf(SheetSceneStrategy<NavKey>()) }
-    CompositionLocalProvider(LocalMainNavBackStack provides navBackStack) {
+    val tabRequests = remember { TabRequests() }
+    CompositionLocalProvider(
+        LocalMainNavBackStack provides navBackStack,
+        LocalTabRequests provides tabRequests,
+    ) {
         WindowSizeProvider {
             PrivacyProvider(hidden = uiState.hideValues) {
                 ToastProvider(center = toastCenter) {
@@ -91,8 +106,33 @@ private fun Navigation(
             }
         }
     }
-    UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack)
+    UiEventsHandler(uiEvent = uiEvent, navBackStack = navBackStack, tabRequests = tabRequests)
     SyncScreenVisibilityHandler(navBackStack = navBackStack, onExecuteIntent = onExecuteIntent)
+    NotificationPermissionHandler(onExecuteIntent = onExecuteIntent)
+    OngoingWorkVisibilityHandler(navBackStack = navBackStack, onExecuteIntent = onExecuteIntent)
+}
+
+@Composable
+private fun NotificationPermissionHandler(onExecuteIntent: (MainIntent) -> Unit) {
+    val status = rememberNotificationPermission().status
+    var previous by rememberSaveable { mutableStateOf<NotificationPermissionStatus?>(null) }
+    LaunchedEffect(status) {
+        if (status == null) return@LaunchedEffect
+        val granted = status == NotificationPermissionStatus.GRANTED
+        if (granted && previous != null && previous != status) onExecuteIntent(MainIntent.NotificationsGranted)
+        previous = status
+    }
+}
+
+@Composable
+private fun OngoingWorkVisibilityHandler(
+    navBackStack: NavBackStack<NavKey>,
+    onExecuteIntent: (MainIntent) -> Unit,
+) {
+    LaunchedEffect(navBackStack) {
+        snapshotFlow { navBackStack.any { it is OngoingWorkNavKey } }
+            .collect { onExecuteIntent(MainIntent.OngoingWorkVisibilityChanged(it)) }
+    }
 }
 
 @Composable
@@ -110,11 +150,18 @@ private fun SyncScreenVisibilityHandler(
 private fun UiEventsHandler(
     uiEvent: Flow<MainUiEvent>,
     navBackStack: NavBackStack<NavKey>,
+    tabRequests: TabRequests,
 ) {
     UiEventsObserver(uiEvent) {
         when (it) {
             is MainUiEvent.NavigateTo -> navBackStack.navigateTo(it.navigationModel)
             is MainUiEvent.Resume -> navBackStack.resumeAt(it.navKey)
+            is MainUiEvent.OpenAboveRoot -> if (it.navKey != null && navBackStack.size > 1) {
+                navBackStack.showOnTop(it.navKey)
+            } else {
+                tabRequests.request(it.slot)
+                navBackStack.showAboveRoot(it.navKey)
+            }
         }
     }
 }

@@ -7,32 +7,31 @@ import app.velor.core.domain.finance.repository.FinanceStorageState
 import app.velor.core.domain.finance.usecase.SyncOutcome
 import app.velor.core.domain.model.auth.AuthState
 import app.velor.core.domain.repository.AuthRepository
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Runs one synchronization from a cold start: waits for the session to be restored and the user database to open, and
- * gives up before [budget] ends, shorter than the 25 s the iOS executor allows, so the platform never has to kill it.
- * What did not fit stays pending for the next trigger.
- */
 internal class SyncBackgroundWorker(
     private val auth: AuthRepository,
     private val storage: FinanceStorage,
     private val sync: suspend () -> SyncOutcome,
     private val reporter: SyncFailureReporter,
+    private val afterSync: suspend () -> Unit = {},
     private val budget: Duration = DEFAULT_BUDGET,
 ) : BackgroundWorker {
 
     override val key = SYNC_WORKER_KEY
 
-    override suspend fun doWork(): WorkResult = withTimeoutOrNull(budget) { guarded() }
-        ?: WorkResult.Retry
+    override suspend fun doWork(): WorkResult {
+        var synced: WorkResult? = null
+        return withTimeoutOrNull(budget) { guarded { synced = it } } ?: synced ?: WorkResult.Retry
+    }
 
-    private suspend fun guarded(): WorkResult = try {
-        run()
+    private suspend fun guarded(onSynced: (WorkResult) -> Unit): WorkResult = try {
+        run(onSynced)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -41,21 +40,33 @@ internal class SyncBackgroundWorker(
         } catch (reporting: CancellationException) {
             throw reporting
         } catch (reporting: Exception) {
-            // A failing reporter must not replace the result of the job.
         }
         WorkResult.Success
     }
 
-    private suspend fun run(): WorkResult {
+    private suspend fun run(onSynced: (WorkResult) -> Unit): WorkResult {
         val user = (auth.authState.first { it !is AuthState.Loading } as? AuthState.SignedIn)?.user
         if (user == null || user.requiresEmailVerification) return WorkResult.Success
         val opened = storage.state.first {
             it is FinanceStorageState.Ready || it is FinanceStorageState.Unreadable || it is FinanceStorageState.Failed
         }
         return when (opened) {
-            FinanceStorageState.Ready -> sync().toWorkResult()
+            FinanceStorageState.Ready -> sync().toWorkResult().also {
+                onSynced(it)
+                runAfterSync()
+            }
             FinanceStorageState.Failed -> WorkResult.Retry
             else -> WorkResult.Success
+        }
+    }
+
+    private suspend fun runAfterSync() {
+        try {
+            afterSync()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Logger.w(tag = TAG) { "Could not finish the work after the sync: ${error::class.simpleName}" }
         }
     }
 
@@ -73,6 +84,7 @@ internal class SyncBackgroundWorker(
     }
 
     companion object {
+        private const val TAG = "SyncBackgroundWorker"
         val DEFAULT_BUDGET = 20.seconds
     }
 }

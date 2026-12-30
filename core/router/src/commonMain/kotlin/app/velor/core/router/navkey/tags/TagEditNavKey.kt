@@ -1,7 +1,7 @@
 package app.velor.core.router.navkey.tags
 
-import androidx.navigation3.runtime.NavKey
+import app.velor.core.router.navkey.OngoingWorkNavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TagEditNavKey(val tagId: String? = null) : NavKey
+data class TagEditNavKey(val tagId: String? = null) : OngoingWorkNavKey
