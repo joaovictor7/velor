@@ -127,49 +127,49 @@ class EntryOutcomeTest {
         ).outcomeOf(item)
 
     @Test
-    fun `GIVEN an installment waiting for the statement WHEN reading the outcome THEN it tells the closing date`() {
-        val outcome = outcome(parcel())
+    fun `GIVEN an installment before its date WHEN reading the outcome THEN it is pending on the statement`() {
+        val outcome = outcome(parcel(date = LocalDate(2026, 6, 20)))
 
         assertEquals(EntryState.PENDING, outcome.state)
-        assertEquals(EntryDue.STATEMENT, outcome.due)
-        assertEquals(LocalDate(2026, 6, 20), outcome.awaitedStatementDate)
+        assertEquals(EntryDue.UPCOMING, outcome.due)
+        assertTrue(outcome.pendingOnStatement)
         assertFalse(outcome.dueToday)
         assertTrue(outcome.canPay)
     }
 
     @Test
-    fun `GIVEN an installment on the next statement WHEN reading the outcome THEN it awaits that statement`() {
-        val outcome = outcome(parcel(onNextStatement = true))
+    fun `GIVEN an installment on the next statement WHEN reading the outcome THEN it counts later and is pending`() {
+        val outcome = outcome(parcel(date = LocalDate(2026, 6, 20), onNextStatement = true))
 
         assertTrue(outcome.countsLater)
-        assertEquals(LocalDate(2026, 7, 20), outcome.awaitedStatementDate)
+        assertTrue(outcome.pendingOnStatement)
     }
 
     @Test
-    fun `GIVEN a waiting installment left out of the totals WHEN reading the outcome THEN it still awaits`() {
-        assertEquals(LocalDate(2026, 6, 20), outcome(parcel(excluded = true)).awaitedStatementDate)
+    fun `GIVEN a pending installment left out of the totals WHEN reading the outcome THEN it is still pending`() {
+        assertTrue(outcome(parcel(date = LocalDate(2026, 6, 20), excluded = true)).pendingOnStatement)
     }
 
     @Test
-    fun `GIVEN installments the statement does not settle WHEN reading the outcome THEN no date is awaited`() {
+    fun `GIVEN installments the statement does not settle WHEN reading the outcome THEN none is pending on it`() {
         val paid = outcome(parcel(settled = true))
         val byHand = outcome(parcel(autoSettle = false))
         val withoutDay = outcome(parcel(), closingDay = null)
 
         assertEquals(EntryState.PAID, paid.state)
-        assertNull(paid.awaitedStatementDate)
+        assertFalse(paid.pendingOnStatement)
         listOf(byHand, withoutDay).forEach {
             assertEquals(EntryState.OVERDUE, it.state)
-            assertNull(it.awaitedStatementDate)
+            assertFalse(it.pendingOnStatement)
         }
     }
 
     @Test
-    fun `GIVEN the closing day is today WHEN reading the outcome THEN it is on the statement`() {
-        val outcome = outcome(parcel(), closingDay = TODAY.day)
+    fun `GIVEN the installment date is today WHEN reading the outcome THEN it is on the statement`() {
+        val outcome = outcome(parcel(date = TODAY))
 
         assertEquals(EntryState.ON_STATEMENT, outcome.state)
         assertNull(outcome.due)
-        assertNull(outcome.awaitedStatementDate)
+        assertFalse(outcome.pendingOnStatement)
     }
 }

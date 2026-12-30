@@ -11,7 +11,6 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
-import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.InstitutionCatalog
 import app.velor.core.domain.finance.model.SupportedCurrencies
@@ -22,9 +21,7 @@ import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
 import app.velor.core.domain.finance.repository.TransactionSeriesRepository
-import app.velor.core.domain.finance.rule.ClosingDayEffect
 import app.velor.core.domain.finance.rule.canDeleteAccount
-import app.velor.core.domain.finance.rule.closingDayChangeEffect
 import app.velor.core.domain.finance.rule.isSiglaTaken
 import app.velor.core.domain.finance.rule.search
 import app.velor.core.domain.finance.rule.suggestedName
@@ -78,8 +75,6 @@ internal class AccountEditViewModel(
 
     private val formId = accountId ?: newAccountId ?: ids.newId()
     private var allAccounts: List<FinancialAccount> = emptyList()
-    private var ownTransactions: List<FinancialTransaction> = emptyList()
-    private var today: LocalDate? = null
     private var institutions: List<Institution>? = null
     private val pinnedIspbs = mutableListOf<String>()
     private var nameTouched = accountId != null
@@ -91,7 +86,7 @@ internal class AccountEditViewModel(
         load()
         observeAccounts()
         observeInstitutions(institutionRepository)
-        accountId?.let { observeRecords(it) }
+        accountId?.let { observeCanDelete(it) }
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -167,13 +162,11 @@ internal class AccountEditViewModel(
         if (day !in 1..FinanceLimits.MAX_DAY_OF_MONTH) return
         updateForm { it.copy(statementClosingDay = day) }
         _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
-        recompute()
     }
 
     override fun clearStatement() {
         updateForm { it.copy(statementClosingDay = null) }
         _uiState.update { it.copy(closingSheetVisible = false, saveFailed = false) }
-        recompute()
     }
 
     override fun setInstitutionPickerVisible(visible: Boolean) {
@@ -390,22 +383,15 @@ internal class AccountEditViewModel(
         }
     }
 
-    private fun observeRecords(id: String) {
+    private fun observeCanDelete(id: String) {
         viewModelScope.launch {
             asyncTaskUtils.runFlowTask(
                 flow = combine(observeLedger(), series.observeAll()) { ledger, seriesList ->
-                    val related = ledger.transactions.filter { it.accountId == id || it.counterAccountId == id }
-                    val canDelete =
-                        canDeleteAccount(accountId = id, hasTransactions = related.isNotEmpty(), series = seriesList)
-                    Triple(canDelete, related, ledger.today)
+                    val hasTransactions = ledger.transactions.any { it.accountId == id || it.counterAccountId == id }
+                    canDeleteAccount(accountId = id, hasTransactions = hasTransactions, series = seriesList)
                 }.flowOn(computation),
                 onError = { readFailed() },
-            ) { (canDelete, related, day) ->
-                ownTransactions = related
-                today = day
-                _uiState.update { it.copy(canDelete = canDelete) }
-                recompute()
-            }
+            ) { canDelete -> _uiState.update { it.copy(canDelete = canDelete) } }
         }
     }
 
@@ -440,15 +426,8 @@ internal class AccountEditViewModel(
                 bankGrid = list?.bankGrid(pinnedIspbs).orEmpty(),
                 institutionResults = matches.take(MAX_RESULTS),
                 institutionResultsTruncated = matches.size > MAX_RESULTS,
-                closingDayEffect = closingDayEffectOf(state.form),
             )
         }
-    }
-
-    private fun closingDayEffectOf(form: AccountForm): ClosingDayEffect? {
-        val stored = allAccounts.firstOrNull { it.id == accountId } ?: return null
-        val day = form.statementClosingDay ?: return null
-        return closingDayChangeEffect(stored, ownTransactions, day, today ?: return null)
     }
 
     private fun takenSiglas() = allAccounts.filter { it.id != accountId && !it.isArchived }.map { it.sigla }

@@ -157,7 +157,7 @@ fun LedgerEntry.amountType(): MoneyType = when {
 
 fun LedgerEntry.statusType(): StatusType? = when {
     outOfCalc -> StatusType.OutOfCalc
-    status == LedgerEntryStatus.AwaitingStatement -> StatusType.AwaitingStatement
+    status == LedgerEntryStatus.PendingOnInvoice -> StatusType.PendingOnInvoice
     status == LedgerEntryStatus.OnInvoice -> StatusType.OnInvoice
     status == LedgerEntryStatus.NextInvoice -> StatusType.NextInvoice
     status == LedgerEntryStatus.NextInvoicePaid -> StatusType.NextInvoicePaid
@@ -224,7 +224,7 @@ private fun Preview() {
                     )
                     LedgerEntryRow(entry = entry.copy(id = "3", unsent = true), onPay = { }, onClick = { })
                     LedgerEntryRow(
-                        entry = entry.copy(status = LedgerEntryStatus.AwaitingStatement),
+                        entry = entry.copy(status = LedgerEntryStatus.PendingOnInvoice),
                         onPay = { },
                         onClick = { },
                     )

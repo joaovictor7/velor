@@ -92,7 +92,7 @@
     <string name="detail_off_statement_note">Fora da fatura, você marca como paga</string>
     <string name="detail_return_to_statement">Voltar para a fatura</string>
     <string name="detail_on_statement_note">Na fatura, já conta como paga</string>
-    <string name="detail_awaits_statement_note">Na fatura, conta como paga em %1$s</string>
+    <string name="detail_pending_on_statement_note">Na fatura, conta como paga em %1$s</string>
     <string name="detail_not_found">Lançamento não encontrado</string>
     <string name="detail_date">Data</string>
     <string name="detail_account">Conta</string>
@@ -143,16 +143,8 @@
         <item quantity="other">O início é no passado: %1$d lançamentos vencidos serão criados em A resolver.</item>
     </plurals>
     <plurals name="tx_series_to_statement">
-        <item quantity="one">%1$d parcela pendente entra na fatura de %2$s: sai de A resolver e conta como paga.</item>
-        <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s: saem de A resolver e contam como pagas.</item>
-    </plurals>
-    <plurals name="tx_series_to_statement_awaiting">
-        <item quantity="one">%1$d parcela pendente entra na fatura de %2$s: sai de A resolver e conta como paga a partir do fechamento.</item>
-        <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s: saem de A resolver e contam como pagas a partir do fechamento.</item>
-    </plurals>
-    <plurals name="tx_series_statement_already_paid">
-        <item quantity="one">%1$d parcela entra na fatura de %2$s e já conta como paga.</item>
-        <item quantity="other">%1$d parcelas entram na fatura de %2$s e já contam como pagas.</item>
+        <item quantity="one">%1$d parcela pendente entra na fatura de %2$s e conta como paga na data dela.</item>
+        <item quantity="other">%1$d parcelas pendentes entram na fatura de %2$s e contam como pagas na data de cada uma.</item>
     </plurals>
     <string name="tx_settled_first_installment">Paguei a 1ª</string>
     <string name="tx_settled_first_expense">Paguei o 1º</string>
@@ -169,7 +161,7 @@
     <string name="tx_message_monthly_saved">Lançamento mensal salvo</string>
     <string name="tx_message_yearly_saved">Lançamento anual salvo</string>
     <string name="tx_message_back_on_statement_paid">De volta à fatura, já conta como paga</string>
-    <string name="tx_message_back_on_statement_awaiting">De volta à fatura, conta como paga no fechamento</string>
+    <string name="tx_message_back_on_statement_pending">De volta à fatura, conta como paga na data dela</string>
     <string name="tx_message_off_statement">Parcela fora da fatura</string>
     <string name="detail_take_off_statement">Tirar da fatura</string>
     <string name="series_sheet_delete_title">Excluir da série</string>

@@ -34,7 +34,7 @@ class ReturnToStatementUseCaseTest : BaseTest() {
         autoSettle = false,
     )
     private val transactions = FakeFinancialTransactionRepository(listOf(off))
-    private val clock = FakeFinanceClock(today = LocalDate(2026, 6, 19), now = NOW + 1.hours)
+    private val clock = FakeFinanceClock(today = LocalDate(2026, 6, 9), now = NOW + 1.hours)
     private var writes = 0
     private val counting = object : FinancialTransactionRepository by transactions {
         override suspend fun upsert(transaction: FinancialTransaction) {
@@ -54,13 +54,13 @@ class ReturnToStatementUseCaseTest : BaseTest() {
         assertIs<FinanceResult.Success<ReturnedToStatement>>(useCase("p")).value
 
     @Test
-    fun `GIVEN the day before closing WHEN returning THEN it is not on the statement yet`() = runTest {
+    fun `GIVEN the day before the date WHEN returning THEN it is not on the statement yet`() = runTest {
         assertFalse(returned().onStatement)
     }
 
     @Test
-    fun `GIVEN the closing day or later WHEN returning THEN it is already on the statement`() = runTest {
-        listOf(20, 21).forEach { day ->
+    fun `GIVEN the installment date or later WHEN returning THEN it is already on the statement`() = runTest {
+        listOf(10, 11).forEach { day ->
             transactions.upsert(off)
             clock.today = LocalDate(2026, 6, day)
 
@@ -92,7 +92,7 @@ class ReturnToStatementUseCaseTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the statement closed after returning WHEN undoing THEN it is pending and off the statement`() =
+    fun `GIVEN the date arrived after returning WHEN undoing THEN it is pending and off the statement`() =
         runTest {
             val result = returned()
             clock.today = LocalDate(2026, 6, 25)
@@ -104,6 +104,6 @@ class ReturnToStatementUseCaseTest : BaseTest() {
             assertFalse(stored.settled)
             val ledger = Ledger(listOf(card), listOf(stored), clock.today)
             assertFalse(ledger.isSettled(stored))
-            assertFalse(ledger.awaitsStatement(stored))
+            assertFalse(ledger.isPendingOnStatement(stored))
         }
 }

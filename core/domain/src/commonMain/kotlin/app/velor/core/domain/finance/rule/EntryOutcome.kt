@@ -3,7 +3,6 @@ package app.velor.core.domain.finance.rule
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
@@ -17,7 +16,7 @@ data class EntryOutcome(
     val due: EntryDue?,
     val dueToday: Boolean,
     val canPay: Boolean,
-    val awaitedStatementDate: LocalDate? = null,
+    val pendingOnStatement: Boolean = false,
 )
 
 fun Ledger.outcomeOf(transaction: FinancialTransaction, shownMonth: YearMonth = today.yearMonth): EntryOutcome {
@@ -36,12 +35,12 @@ fun Ledger.outcomeOf(transaction: FinancialTransaction, shownMonth: YearMonth = 
         due = when {
             status != TransactionStatus.PENDING -> null
             overdue -> EntryDue.OVERDUE
-            transaction.onNextStatement || awaitsStatement(transaction) -> EntryDue.STATEMENT
+            transaction.onNextStatement -> EntryDue.STATEMENT
             dueToday -> EntryDue.TODAY
             else -> EntryDue.UPCOMING
         },
         dueToday = dueToday && state == EntryState.PENDING,
         canPay = status == TransactionStatus.PENDING && transaction.type != TransactionType.ADJUSTMENT,
-        awaitedStatementDate = statementDate(transaction).takeIf { awaitsStatement(transaction) },
+        pendingOnStatement = isPendingOnStatement(transaction),
     )
 }

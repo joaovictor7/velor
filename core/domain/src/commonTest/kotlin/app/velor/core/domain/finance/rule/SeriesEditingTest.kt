@@ -8,6 +8,7 @@ import app.velor.core.domain.finance.model.FinanceError
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.SeriesKind
+import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
@@ -528,7 +529,7 @@ class SeriesEditingTest : BaseTest() {
 
         fun count(target: String, scope: SeriesScope, account: String = "b") = installmentsMovingToStatement(
             installments, installmentTransactions, target, scope, account, all, TODAY,
-        ).count
+        )
 
         assertEquals(2, count(first, SeriesScope.THIS_AND_NEXT))
         assertEquals(0, count(last, SeriesScope.THIS_ONLY))
@@ -538,7 +539,7 @@ class SeriesEditingTest : BaseTest() {
             0,
             installmentsMovingToStatement(
                 monthly, monthlyTransactions, monthlyTarget, SeriesScope.THIS_AND_NEXT, "b", all, TODAY,
-            ).count,
+            ),
         )
     }
 
@@ -726,8 +727,8 @@ class SeriesEditingTest : BaseTest() {
     )
 
     @Test
-    fun `GIVEN an installment on a future statement WHEN moving only the account THEN it stays paid and the balance moves along`() {
-        val row = cardInstallment(LocalDate(2026, 6, 25))
+    fun `GIVEN an installment on the statement WHEN moving only the account THEN it stays paid and the balance moves along`() {
+        val row = cardInstallment(LocalDate(2026, 6, 10))
         val before = Ledger(cardAccounts, listOf(row), TODAY)
         assertEquals(-2_500L, before.balance("card"))
 
@@ -737,7 +738,7 @@ class SeriesEditingTest : BaseTest() {
         ).getOrNull()!!.upserts.single()
 
         val after = Ledger(cardAccounts, listOf(saved), TODAY)
-        assertEquals(LocalDate(2026, 6, 25), saved.date)
+        assertEquals(LocalDate(2026, 6, 10), saved.date)
         assertTrue(saved.settled)
         assertEquals(0L, after.balance("card"))
         assertEquals(-2_500L, after.balance("plain"))
@@ -779,21 +780,6 @@ class SeriesEditingTest : BaseTest() {
             assertEquals(0L, Ledger(cardAccounts, listOf(saved), TODAY).balance("card"))
             assertEquals(-2_500L, Ledger(cardAccounts, listOf(saved), LocalDate(2026, 7, 15)).balance("card"))
         }
-    }
-
-    @Test
-    fun `GIVEN a pending installment WHEN the new date lands on the statement THEN the count sees the new date`() {
-        val row = cardInstallment(LocalDate(2026, 7, 18))
-        val plan = cardPlan(row)
-
-        fun count(date: LocalDate?) = installmentsMovingToStatement(
-            plan, listOf(row), row.id, SeriesScope.THIS_ONLY, "card", cardAccounts, TODAY, date,
-        )
-
-        val none = StatementMoves(count = 0, awaiting = false)
-        assertEquals(none, count(null))
-        assertEquals(StatementMoves(count = 0, awaiting = false, paidAfterAwaiting = 1), count(LocalDate(2026, 6, 10)))
-        assertEquals(none, count(LocalDate(2026, 8, 10)))
     }
 
     @Test
@@ -965,33 +951,47 @@ class SeriesEditingTest : BaseTest() {
         assertEquals(YearMonth(2026, 4), write.upserts.single().occurrenceMonth)
     }
 
-    private val openCard = account("open", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 20)
+    private val secondCard = account("second", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 20)
 
     @Test
-    fun `GIVEN an installment paid by the statement WHEN moved to an open statement THEN it waits for it`() {
+    fun `GIVEN an installment on the statement WHEN moved to another statement account THEN it stays on it`() {
         val row = cardInstallment(LocalDate(2026, 6, 10))
-        val all = cardAccounts + openCard
+        val all = cardAccounts + secondCard
 
         val saved = planOccurrenceEdit(
-            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(accountId = "open"),
+            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(accountId = "second"),
             all, TODAY, NOW,
         ).getOrNull()!!.upserts.single()
 
         assertFalse(saved.settled)
         assertTrue(saved.autoSettle)
-        assertTrue(Ledger(all, listOf(saved), TODAY).awaitsStatement(saved))
-        assertEquals(-2_500L, Ledger(all, listOf(saved), LocalDate(2026, 6, 20)).balance("open"))
+        assertEquals(TransactionStatus.ON_STATEMENT, Ledger(all, listOf(saved), TODAY).status(saved))
+        assertEquals(-2_500L, Ledger(all, listOf(saved), TODAY).balance("second"))
+    }
+
+    @Test
+    fun `GIVEN an installment paid only by the statement WHEN moved to a later day without one THEN it is pending`() {
+        val row = cardInstallment(LocalDate(2026, 6, 10))
+        val later = LocalDate(2026, 6, 20)
+
+        val saved = planOccurrenceEdit(
+            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY,
+            OccurrenceEdit(accountId = "plain", date = later), cardAccounts, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+
+        assertEquals(later, saved.date)
+        assertFalse(saved.settled)
+        assertEquals(TransactionStatus.PENDING, Ledger(cardAccounts, listOf(saved), TODAY).status(saved))
     }
 
     private val movingAccounts = listOf(
         account("plain"),
-        openCard,
-        account("closed", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10),
-        account("late", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 28),
+        secondCard,
+        account("earlier", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 28),
     )
 
-    private fun parcelOn(accountId: String, month: Int) = transaction(
-        "m$month", date = LocalDate(2026, month, 5), accountId = accountId, seriesId = "s",
+    private fun parcelOn(accountId: String, month: Int, day: Int = 5) = transaction(
+        "m$month", date = LocalDate(2026, month, day), accountId = accountId, seriesId = "s",
         installmentNumber = month,
     )
 
@@ -1001,45 +1001,35 @@ class SeriesEditingTest : BaseTest() {
     )
 
     @Test
-    fun `GIVEN a pending installment WHEN moved to an open statement THEN it starts to wait`() {
-        assertEquals(StatementMoves(count = 1, awaiting = true), moving("open", parcelOn("plain", 6)))
+    fun `GIVEN a pending installment WHEN moved to a statement account THEN it counts`() {
+        assertEquals(1, moving("second", parcelOn("plain", 6)))
     }
 
     @Test
-    fun `GIVEN a pending installment WHEN moved to a closed statement THEN it joins as paid`() {
-        assertEquals(StatementMoves(count = 1, awaiting = false), moving("closed", parcelOn("plain", 6)))
-    }
-
-    @Test
-    fun `GIVEN closed and open months WHEN moved together THEN both count and one of them waits`() {
-        val moves = moving("late", parcelOn("plain", 5), parcelOn("plain", 6))
-
-        assertEquals(StatementMoves(count = 2, awaiting = true), moves)
+    fun `GIVEN two months up to the current one WHEN moved together THEN both count`() {
+        assertEquals(2, moving("earlier", parcelOn("plain", 5), parcelOn("plain", 6)))
     }
 
     @Test
     fun `GIVEN a future installment WHEN moved to a statement THEN it does not count`() {
-        assertEquals(StatementMoves(count = 0, awaiting = false), moving("open", parcelOn("plain", 7)))
+        assertEquals(0, moving("second", parcelOn("plain", 7)))
     }
 
     @Test
-    fun `GIVEN an installment already waiting WHEN moved to another open statement THEN it does not count`() {
-        assertEquals(StatementMoves(count = 0, awaiting = false), moving("open", parcelOn("late", 6)))
+    fun `GIVEN an installment already on a statement WHEN moved to another one THEN it does not count`() {
+        assertEquals(0, moving("second", parcelOn("earlier", 6, day = 20)))
     }
 
     @Test
-    fun `GIVEN waiting installments WHEN the new statement has closed THEN they are counted as paid after waiting`() {
-        assertEquals(
-            StatementMoves(count = 0, awaiting = false, paidAfterAwaiting = 1),
-            moving("closed", parcelOn("late", 6), parcelOn("late", 7)),
+    fun `GIVEN a pending installment WHEN the new date leaves the current month THEN it does not count`() {
+        val row = parcelOn("plain", 6)
+
+        fun count(date: LocalDate?) = installmentsMovingToStatement(
+            series(kind = SeriesKind.INSTALLMENT, installments = 1),
+            listOf(row), row.id, SeriesScope.THIS_ONLY, "second", movingAccounts, TODAY, date,
         )
-    }
 
-    @Test
-    fun `GIVEN pending and waiting installments WHEN moved to a closed statement THEN each is counted apart`() {
-        assertEquals(
-            StatementMoves(count = 1, awaiting = false, paidAfterAwaiting = 1),
-            moving("closed", parcelOn("plain", 5), parcelOn("late", 6)),
-        )
+        assertEquals(1, count(null))
+        assertEquals(0, count(LocalDate(2026, 8, 5)))
     }
 }

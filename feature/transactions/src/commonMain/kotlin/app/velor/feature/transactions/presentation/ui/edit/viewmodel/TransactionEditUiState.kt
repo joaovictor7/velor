@@ -138,8 +138,6 @@ internal data class TransactionEditUiState(
     val saveIssue: SaveIssue? = null,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
-    val statementMovesAwait: Boolean = false,
-    val statementPaidAfterAwaiting: Int = 0,
     val statementChoice: Boolean? = null,
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
@@ -361,8 +359,6 @@ internal data class TransactionEditUiState(
 
     val isAdjustment get() = form.type == TransactionType.ADJUSTMENT
 
-    val installmentsCountingAsPaid get() = statementMoves
-
     val keepsOutOfStatement
         get() = payment == OccurrencePayment.PAID || payment == OccurrencePayment.PENDING && form.settledTouched
 
@@ -451,7 +447,6 @@ internal data class TransactionEditUiState(
             closingDay = account?.statementClosingDay,
             today = today,
             afterClosing = statementChoice?.not(),
-            settled = form.settled,
             autoSettle = form.autoSettle,
         )
     }
@@ -475,7 +470,7 @@ internal data class TransactionEditUiState(
 
     fun withAutoSettle(value: Boolean): TransactionEditUiState {
         val chosen = copy(form = form.copy(autoSettle = value, settledChoice = true), saveFailed = false)
-        val settled = !chosen.dateInFuture && !chosen.firstInstallmentPaysAhead
+        val settled = !chosen.dateInFuture
         return chosen.copy(form = chosen.form.copy(settled = settled))
     }
 
@@ -505,7 +500,7 @@ internal data class TransactionEditUiState(
             isAdjustment -> false
             series != null ->
                 series.thisOnly && payment != null && (payable || payment != OccurrencePayment.PENDING)
-            else -> installmentStart?.offersSettledChoice ?: canSettle
+            else -> installmentStart?.paidByStatement?.not() ?: canSettle
         }
 
     val offersDayOfMonth get() = series?.thisOnly == false
@@ -532,7 +527,7 @@ internal data class TransactionEditUiState(
 
     val dateInFuture get() = form.date?.let { date -> today?.let { date > it } } ?: false
 
-    val firstInstallmentPaysAhead get() = installmentStart?.canPayAhead == true
+    val firstInstallmentPaysAhead get() = installmentStart != null && dateInFuture
 
     fun withPaidAheadKept(from: TransactionEditUiState, tapped: Boolean): TransactionEditUiState {
         if (tapped) return this

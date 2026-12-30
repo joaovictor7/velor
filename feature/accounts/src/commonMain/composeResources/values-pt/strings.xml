@@ -71,10 +71,8 @@
     <string name="edit_statement_value_day">Dia %1$d</string>
     <string name="edit_statement_hint_none">Opcional, só para parcelas.</string>
     <string name="edit_statement_hint_day">Só para compras parceladas.</string>
-    <string name="edit_statement_turns_on">Ao salvar, as parcelas pendentes deste mês entram na fatura e contam como pagas a partir do fechamento. Recorrentes seguem normais.</string>
-    <string name="edit_statement_turns_off">Ao salvar, as parcelas que estavam na fatura ficam como pagas e as próximas voltam a ser marcadas à mão.</string>
-    <string name="edit_statement_back_to_pending">Ao salvar, as parcelas deste mês voltam a ficar pendentes até o fechamento.</string>
-    <string name="edit_statement_becomes_paid">Ao salvar, as parcelas deste mês passam a contar como pagas.</string>
+    <string name="edit_statement_turns_on">Ao salvar, as parcelas deste mês em diante entram na fatura e contam como pagas na data de cada uma.</string>
+    <string name="edit_statement_turns_off">Ao salvar, as parcelas já pagas continuam pagas e as próximas voltam a ser marcadas à mão.</string>
     <string name="account_badge_closing">fecha dia %1$d</string>
     <string name="account_closing_day">fatura fecha dia %1$d</string>
 </resources>

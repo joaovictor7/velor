@@ -1369,12 +1369,12 @@ class TransactionEditViewModelTest : BaseTest() {
             transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
             val viewModel = seriesViewModel("i3", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
 
-            viewModel.setDate(LocalDate(2026, 6, 20))
+            viewModel.setDate(LocalDate(2026, 6, 10))
             assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
             viewModel.setSettled(false)
 
             assertEquals(OccurrencePayment.PENDING, viewModel.uiState.value.payment)
-            assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
+            assertEquals(0, viewModel.uiState.value.statementMoves)
             viewModel.save()
             assertFalse(transactions.get("i3")!!.autoSettle)
         }
@@ -1564,21 +1564,6 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending installment WHEN the new date lands on a closed statement THEN the form warns it counts as paid`() = runTest {
-        val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10)
-        val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
-        seedInstallments(account = "card")
-        transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
-        val viewModel = seriesViewModel("i3", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
-        assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
-
-        viewModel.setDate(LocalDate(2026, 6, 20))
-
-        assertEquals(1, viewModel.uiState.value.statementPaidAfterAwaiting)
-        assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
-    }
-
-    @Test
     fun `GIVEN an installment on the statement WHEN opened THEN it is paid and can leave the statement`() = runTest {
         val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10)
         val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
@@ -1690,12 +1675,12 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN an installment on a future statement date WHEN paid is turned off and on THEN it is offered and clean again`() =
+    fun `GIVEN an installment on the statement WHEN paid is turned off and on THEN it is offered and clean again`() =
         runTest {
             val card = testAccount("card", "Cartao").copy(settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10)
             val withCard = FakeFinancialAccountRepository(listOf(testAccount("a", "Alfa"), card))
             seedInstallments(account = "card")
-            transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
+            transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 10)))
             val viewModel = seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = withCard, entryId = "new-series")
             assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
 
@@ -2363,7 +2348,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(vm.uiState.value.firstOnStatement)
         }
 
-    private val JUNE_CLOSING = LocalDate(2026, 6, 25)
+    private val JUNE_25 = LocalDate(2026, 6, 25)
 
     private fun cardFrom(settleFrom: LocalDate, closingDay: Int = 25) = FakeFinancialAccountRepository(
         listOf(
@@ -2383,9 +2368,6 @@ class TransactionEditViewModelTest : BaseTest() {
         return Ledger(accounts.observeAll().first(), written, today).status(first)
     }
 
-    private suspend fun cardPurchaseStatus(purchase: LocalDate) =
-        cardViewModel(purchase).saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_CLOSING)
-
     private fun cardViewModel(purchase: LocalDate, settleFrom: LocalDate = LocalDate(2026, 6, 1)) =
         viewModel(accounts = cardFrom(settleFrom)).also {
             it.fill("10000", EntryRepeat.Installments)
@@ -2399,38 +2381,26 @@ class TransactionEditViewModelTest : BaseTest() {
 
             assertTrue(vm.uiState.value.dateInFuture)
             assertTrue(vm.uiState.value.firstOnStatement)
-            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_CLOSING)
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_25)
             assertEquals(TransactionStatus.ON_STATEMENT, status)
         }
 
     @Test
-    fun `GIVEN a future date WHEN the statement does not pay the first installment THEN it is saved off it`() =
+    fun `GIVEN a future date WHEN it is not reached yet THEN the first installment is saved off the statement`() =
         runTest {
             val accounts = cardFrom(LocalDate(2026, 6, 1))
             val nextMonth = cardViewModel(LocalDate(2026, 7, 10))
             assertTrue(nextMonth.uiState.value.dateInFuture)
-            assertNotEquals(TransactionStatus.ON_STATEMENT, nextMonth.saveAndReadFirstStatus(accounts, JUNE_CLOSING))
+            assertNotEquals(TransactionStatus.ON_STATEMENT, nextMonth.saveAndReadFirstStatus(accounts, JUNE_25))
 
             val afterClosingDay = cardViewModel(LocalDate(2026, 6, 28))
             assertTrue(afterClosingDay.uiState.value.dateInFuture)
             assertFalse(afterClosingDay.uiState.value.firstOnStatement)
-            assertNotEquals(TransactionStatus.ON_STATEMENT, afterClosingDay.saveAndReadFirstStatus(accounts, JUNE_CLOSING))
-
-            val chosenNext = cardViewModel(LocalDate(2026, 6, 22))
-            chosenNext.setFirstOnStatement(false)
-            assertNotEquals(TransactionStatus.ON_STATEMENT, chosenNext.saveAndReadFirstStatus(accounts, JUNE_CLOSING))
+            assertNotEquals(TransactionStatus.ON_STATEMENT, afterClosingDay.saveAndReadFirstStatus(accounts, JUNE_25))
 
             val monthly = cardViewModel(LocalDate(2026, 6, 22))
             monthly.setRepeat(EntryRepeat.Monthly)
             assertFalse(monthly.uiState.value.offersStatementChoice)
-        }
-
-    @Test
-    fun `GIVEN dates around the closing day WHEN saved THEN only the days before it are on the statement`() =
-        runTest {
-            assertEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 24)))
-            assertNotEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 25)))
-            assertNotEquals(TransactionStatus.ON_STATEMENT, cardPurchaseStatus(LocalDate(2026, 6, 26)))
         }
 
     @Test
@@ -2439,22 +2409,21 @@ class TransactionEditViewModelTest : BaseTest() {
             val vm = cardViewModel(LocalDate(2026, 6, 22))
             vm.selectAccount("plain")
 
-            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_CLOSING)
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_25)
 
             assertEquals(TransactionStatus.PENDING, status)
         }
 
     @Test
-    fun `GIVEN a purchase before the statement starts WHEN opened THEN the default is off and the paid row is off`() =
+    fun `GIVEN a purchase before the statement starts WHEN opened THEN the first goes to the next one with no paid row`() =
         runTest {
             val vm = cardViewModel(LocalDate(2026, 5, 28))
 
             assertTrue(vm.uiState.value.offersStatementChoice)
             assertFalse(vm.uiState.value.firstOnStatement)
             assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-            assertTrue(vm.uiState.value.offersSettledChoice)
-            assertFalse(vm.uiState.value.form.settled)
-            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_CLOSING)
+            assertFalse(vm.uiState.value.offersSettledChoice)
+            val status = vm.saveAndReadFirstStatus(cardFrom(LocalDate(2026, 6, 1)), JUNE_25)
             assertEquals(TransactionStatus.ON_STATEMENT, status)
         }
 
@@ -2468,8 +2437,7 @@ class TransactionEditViewModelTest : BaseTest() {
         assertTrue(vm.uiState.value.offersSettledChoice)
         vm.setFirstOnStatement(false)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
-        assertFalse(vm.uiState.value.form.settled)
+        assertFalse(vm.uiState.value.offersSettledChoice)
     }
 
     @Test
@@ -2501,14 +2469,13 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN the month the statement starts WHEN the switch is on THEN it is a real statement and the paid row starts off`() {
+    fun `GIVEN the month the statement starts WHEN the switch is on THEN it is a real statement with no paid row`() {
         val vm = cardViewModel(LocalDate(2026, 6, 10))
 
         assertTrue(vm.uiState.value.firstOnStatement)
         assertFalse(vm.uiState.value.firstMonthHasNoStatement)
-        assertTrue(vm.uiState.value.offersSettledChoice)
-        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-        assertFalse(vm.uiState.value.form.settled)
+        assertFalse(vm.uiState.value.offersSettledChoice)
+        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
     }
 
     @Test
@@ -2534,12 +2501,12 @@ class TransactionEditViewModelTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a purchase of today on the next statement WHEN saved THEN it is not on the statement yet`() = runTest {
+    fun `GIVEN a purchase of today on the next statement WHEN saved THEN it is already on the statement`() = runTest {
         val vm = closingViewModel(15, LocalDate(2026, 6, 15))
         vm.setInstallmentCount("3")
 
         assertFalse(vm.uiState.value.firstOnStatement)
-        assertNotEquals(TransactionStatus.ON_STATEMENT, vm.saveAndReadFirstStatus(closingAccounts(15)))
+        assertEquals(TransactionStatus.ON_STATEMENT, vm.saveAndReadFirstStatus(closingAccounts(15)))
     }
 
     @Test
@@ -2855,8 +2822,8 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a purchase of today WHEN the statement choice goes to the next one THEN the paid switch is offered off and a toggle never turns it on`() {
-        val vm = cardViewModel(TEST_TODAY)
+    fun `GIVEN a future purchase WHEN the statement choice goes to the next one THEN the paid switch is offered off and a toggle never turns it on`() {
+        val vm = cardViewModel(LocalDate(2026, 6, 22))
         assertTrue(vm.uiState.value.offersSettledChoice)
         assertFalse(vm.uiState.value.form.settled)
 
@@ -2994,8 +2961,7 @@ class TransactionEditViewModelTest : BaseTest() {
             val vm = purchaseOnCard()
             assertTrue(vm.uiState.value.offersAutoSettleChoice)
             assertTrue(vm.uiState.value.form.autoSettle)
-            assertTrue(vm.uiState.value.offersSettledChoice)
-            assertFalse(vm.uiState.value.form.settled)
+            assertFalse(vm.uiState.value.offersSettledChoice)
 
             vm.setAutoSettle(false)
 
@@ -3012,7 +2978,7 @@ class TransactionEditViewModelTest : BaseTest() {
         runTest {
             val vm = purchaseOnCard()
             vm.setFirstOnStatement(false)
-            assertFalse(vm.uiState.value.form.settled)
+            assertFalse(vm.uiState.value.offersSettledChoice)
 
             vm.setAutoSettle(false)
             assertTrue(vm.uiState.value.form.settled)
@@ -3020,7 +2986,7 @@ class TransactionEditViewModelTest : BaseTest() {
             assertFalse(vm.uiState.value.form.settled)
 
             vm.setAutoSettle(true)
-            assertFalse(vm.uiState.value.form.settled)
+            assertFalse(vm.uiState.value.offersSettledChoice)
             vm.setSettled(true)
             vm.setAutoSettle(false)
             assertTrue(vm.uiState.value.form.settled)
@@ -3186,9 +3152,10 @@ class TransactionEditViewModelTest : BaseTest() {
         SavedStateHandle(mapOf("entry_draft" to assertNotNull(get<String>("entry_draft"))))
 
     @Test
-    fun `GIVEN an awaiting installment marked as paid on the eve WHEN the closing day arrives THEN the form is clean`() =
+    fun `GIVEN a pending installment marked as paid on the eve WHEN its date arrives THEN the form is clean`() =
         runTest {
             seedInstallments(account = "card")
+            transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
             val viewModel =
                 seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = closingAccounts(25), entryId = "new-series")
             clock.today = LocalDate(2026, 6, 24)
@@ -3203,7 +3170,7 @@ class TransactionEditViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending installment already awaiting WHEN moved to another awaited statement THEN there is no warning`() =
+    fun `GIVEN a pending installment already on a statement WHEN its date changes THEN there is no warning`() =
         runTest {
             seedInstallments(account = "card")
             transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2026, 8, 10)))
@@ -3212,47 +3179,7 @@ class TransactionEditViewModelTest : BaseTest() {
 
             viewModel.setDate(LocalDate(2026, 6, 20))
 
-            assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
-            assertEquals(0, viewModel.uiState.value.statementPaidAfterAwaiting)
-        }
-
-    @Test
-    fun `GIVEN a plain account series WHEN moved to a card that still awaits THEN the warning says it awaits`() =
-        runTest {
-            seedInstallments()
-            val viewModel =
-                seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = closingAccounts(25), entryId = "new-series")
-
-            viewModel.selectAccount("card")
-
-            assertEquals(1, viewModel.uiState.value.installmentsCountingAsPaid)
-            assertTrue(viewModel.uiState.value.statementMovesAwait)
-            assertEquals(0, viewModel.uiState.value.statementPaidAfterAwaiting)
-        }
-
-    @Test
-    fun `GIVEN an awaiting installment WHEN moved to a card already closed THEN the warning says it counts as paid`() =
-        runTest {
-            val accounts = FakeFinancialAccountRepository(
-                listOf(
-                    testAccount("card", "Alfa").copy(
-                        settleInstallmentsFrom = LocalDate(2026, 1, 1),
-                        statementClosingDay = 25,
-                    ),
-                    testAccount("closed", "Beta").copy(
-                        settleInstallmentsFrom = LocalDate(2026, 1, 1),
-                        statementClosingDay = 12,
-                    ),
-                ),
-            )
-            seedInstallments(account = "card")
-            val viewModel =
-                seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = accounts, entryId = "new-series")
-
-            viewModel.selectAccount("closed")
-
-            assertEquals(1, viewModel.uiState.value.statementPaidAfterAwaiting)
-            assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
+            assertEquals(0, viewModel.uiState.value.statementMoves)
         }
 
     @Test
@@ -3264,50 +3191,79 @@ class TransactionEditViewModelTest : BaseTest() {
 
             viewModel.selectAccount("card")
 
-            assertEquals(0, viewModel.uiState.value.installmentsCountingAsPaid)
-            assertEquals(0, viewModel.uiState.value.statementPaidAfterAwaiting)
+            assertEquals(0, viewModel.uiState.value.statementMoves)
         }
 
+    private suspend fun movingToCard(): TransactionEditViewModel {
+        seedInstallments()
+        val accounts = FakeFinancialAccountRepository(
+            listOf(
+                testAccount("a", "Alfa"),
+                testAccount("card", "Beta").copy(
+                    settleInstallmentsFrom = LocalDate(2026, 1, 1),
+                    statementClosingDay = 25,
+                ),
+            ),
+        )
+        return seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = accounts, entryId = "new-series")
+            .also { it.selectAccount("card") }
+    }
+
     @Test
-    fun `GIVEN a purchase of the month before the closing WHEN opened THEN the first is offered unpaid and can be paid ahead`() =
-        runTest {
-            val vm = closingViewModel(25, LocalDate(2026, 6, 14))
+    fun `GIVEN a pending installment of a plain account WHEN moved to a card THEN the warning counts it`() = runTest {
+        val viewModel = movingToCard()
 
-            assertTrue(vm.uiState.value.offersSettledChoice)
-            assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-            assertFalse(vm.uiState.value.form.settled)
-            vm.setSettled(true)
-            vm.save()
-
-            val first = transactions.stored.single { it.installmentNumber == 1 }
-            assertTrue(first.settled)
-            assertEquals(LocalDate(2026, 6, 14), first.date)
-        }
+        assertEquals(1, viewModel.uiState.value.statementMoves)
+    }
 
     @Test
-    fun `GIVEN an open awaiting installment edit WHEN the closing day arrives THEN reach and warning follow the day`() =
+    fun `GIVEN a reached date moved to a card WHEN paid is turned off THEN there is no statement warning`() = runTest {
+        val viewModel = movingToCard()
+
+        viewModel.setSettled(false)
+
+        assertEquals(OccurrencePayment.PENDING, viewModel.uiState.value.payment)
+        assertEquals(0, viewModel.uiState.value.statementMoves)
+    }
+
+    @Test
+    fun `GIVEN a future date moved to a card WHEN paid is turned on THEN there is no statement warning`() = runTest {
+        val viewModel = movingToCard()
+        viewModel.setDate(LocalDate(2026, 6, 20))
+        assertEquals(1, viewModel.uiState.value.statementMoves)
+
+        viewModel.setSettled(true)
+
+        assertEquals(OccurrencePayment.PAID, viewModel.uiState.value.payment)
+        assertEquals(0, viewModel.uiState.value.statementMoves)
+    }
+
+    @Test
+    fun `GIVEN an open installment edit WHEN the month turns THEN the statement warning follows the day`() =
         runTest {
             seedInstallments()
             transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 12, 10)))
-            clock.today = LocalDate(2026, 12, 24)
+            transactions.upsert(transactions.get("i3")!!.copy(date = LocalDate(2027, 1, 10)))
+            clock.today = LocalDate(2026, 11, 30)
             val viewModel =
                 seriesViewModel("i2", SeriesScope.THIS_AND_NEXT, accounts = closingAccounts(25))
             viewModel.setDescription("Mercado")
             viewModel.selectAccount("card")
-            val awaitingBefore = viewModel.uiState.value.statementMovesAwait
+            val movesBefore = viewModel.uiState.value.statementMoves
 
-            clock.today = LocalDate(2026, 12, 25)
+            clock.today = LocalDate(2026, 12, 1)
 
-            assertTrue(awaitingBefore)
-            assertFalse(viewModel.uiState.value.statementMovesAwait)
+            assertEquals(0, movesBefore)
+            assertEquals(1, viewModel.uiState.value.statementMoves)
             assertEquals("Mercado", viewModel.uiState.value.form.description)
             assertEquals(SeriesScope.THIS_AND_NEXT, viewModel.uiState.value.series?.scope)
         }
 
     @Test
-    fun `GIVEN an untouched installment edit WHEN only the day turns to the closing day THEN it stays clean`() =
+    fun `GIVEN an untouched installment edit WHEN only the day turns to its date THEN it stays clean`() =
         runTest {
             seedInstallments(account = "card")
+            transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
             clock.today = LocalDate(2026, 6, 24)
             val viewModel =
                 seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = closingAccounts(25), entryId = "new-series")
@@ -3323,6 +3279,7 @@ class TransactionEditViewModelTest : BaseTest() {
     @Test
     fun `GIVEN the day turns before the entry loads WHEN it loads THEN it uses the new day`() = runTest {
         seedInstallments(account = "card")
+        transactions.upsert(transactions.get("i2")!!.copy(date = LocalDate(2026, 6, 25)))
         val gate = CompletableDeferred<Unit>()
         clock.today = LocalDate(2026, 6, 24)
         val viewModel = viewModel(
@@ -3337,20 +3294,6 @@ class TransactionEditViewModelTest : BaseTest() {
         assertEquals(OccurrencePayment.ON_STATEMENT, viewModel.uiState.value.payment)
         assertFalse(viewModel.uiState.value.dirty)
     }
-
-    @Test
-    fun `GIVEN a plain account series WHEN moved to a card already closed THEN the warning says it counts as paid`() =
-        runTest {
-            seedInstallments()
-            val viewModel =
-                seriesViewModel("i2", SeriesScope.THIS_ONLY, accounts = closingAccounts(12), entryId = "new-series")
-
-            viewModel.selectAccount("card")
-
-            assertEquals(1, viewModel.uiState.value.installmentsCountingAsPaid)
-            assertFalse(viewModel.uiState.value.statementMovesAwait)
-            assertEquals(0, viewModel.uiState.value.statementPaidAfterAwaiting)
-        }
 
     private suspend fun givenInstallmentOfNextMonth() = seriesRepository.apply(
         SeriesWrite(

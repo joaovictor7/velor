@@ -71,10 +71,8 @@
     <string name="edit_statement_value_day">Day %1$d</string>
     <string name="edit_statement_hint_none">Optional, only for installments.</string>
     <string name="edit_statement_hint_day">Only for installment purchases.</string>
-    <string name="edit_statement_turns_on">When you save, this month's pending installments go on the statement and count as paid from the closing day on. Recurring ones stay normal.</string>
-    <string name="edit_statement_turns_off">When you save, the installments that were on the statement stay as paid and the next ones go back to being marked by hand.</string>
-    <string name="edit_statement_back_to_pending">When you save, this month's installments go back to pending until the closing day.</string>
-    <string name="edit_statement_becomes_paid">When you save, this month's installments start to count as paid.</string>
+    <string name="edit_statement_turns_on">When you save, installments from this month on go on the statement and each counts as paid on its date.</string>
+    <string name="edit_statement_turns_off">When you save, paid installments stay paid and the next ones go back to being marked by hand.</string>
     <string name="account_badge_closing">closes day %1$d</string>
     <string name="account_closing_day">statement closes day %1$d</string>
 </resources>

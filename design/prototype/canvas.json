@@ -715,12 +715,12 @@
       "y": 3492,
       "w": 390,
       "h": 844,
-      "title": "Parcela · aguarda a fatura",
+      "title": "Parcela · na fatura, a pagar",
       "is_interactive": true,
       "page": "celular"
     },
     "ParcelaProxima.dc.html": {
-      "x": 2820,
+      "x": 3290,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -729,11 +729,11 @@
       "page": "celular"
     },
     "ParcelaNaFatura.dc.html": {
-      "x": 3290,
+      "x": 2820,
       "y": 3492,
       "w": 390,
       "h": 844,
-      "title": "Parcela · na fatura",
+      "title": "Parcela · na fatura, já paga",
       "is_interactive": true,
       "page": "celular"
     },
@@ -1543,16 +1543,16 @@
       "y": 3492,
       "w": 390,
       "h": 844,
-      "title": "Parcela · de volta, fatura já fechada",
+      "title": "Parcela · de volta, já paga",
       "is_interactive": true,
       "page": "celular"
     },
-    "ParcelaVoltouAguarda.dc.html": {
+    "ParcelaVoltouPendente.dc.html": {
       "x": 4700,
       "y": 3492,
       "w": 390,
       "h": 844,
-      "title": "Parcela · de volta, fatura ainda aberta",
+      "title": "Parcela · de volta, a pagar",
       "is_interactive": true,
       "page": "celular"
     },
@@ -1862,11 +1862,11 @@
     "ExtratoResolver.dc.html",
     "LancamentoDetalhe.dc.html",
     "ParcelaFatura.dc.html",
-    "ParcelaProxima.dc.html",
     "ParcelaNaFatura.dc.html",
+    "ParcelaProxima.dc.html",
     "ParcelaForaFatura.dc.html",
     "ParcelaVoltouFatura.dc.html",
-    "ParcelaVoltouAguarda.dc.html",
+    "ParcelaVoltouPendente.dc.html",
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
     "PagarVencido.dc.html",

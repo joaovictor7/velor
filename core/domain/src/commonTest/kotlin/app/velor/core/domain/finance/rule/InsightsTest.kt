@@ -360,7 +360,7 @@ class InsightsTest : BaseTest() {
             transaction(
                 "installment",
                 amountCents = -30_000L,
-                date = LocalDate(2026, 6, 25),
+                date = LocalDate(2026, 6, 12),
                 categoryId = "food",
                 installmentNumber = 1,
             ),
@@ -639,78 +639,24 @@ class InsightsTest : BaseTest() {
         assertEquals(emptySet(), archivedLedger().scopedInsightsFilter(filter).accountIds)
     }
 
-    private fun parcelLedger(
-        today: LocalDate,
-        closingDay: Int,
-        parcelDay: Int,
-        months: List<Int>,
-        vararg others: app.velor.core.domain.finance.model.FinancialTransaction,
-    ) = Ledger(
-        listOf(account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = closingDay)),
-        months.map {
-            transaction(
-                "parcel-$it",
-                amountCents = -50_000L,
-                date = LocalDate(2026, it, parcelDay),
-                categoryId = "rent",
-                installmentNumber = it,
-            )
-        } + others,
-        today,
-    )
-
-    private fun custom(start: LocalDate, end: LocalDate) =
-        InsightsFilter(period = InsightsPeriod.CUSTOM, customRange = DateRange(start, end))
-
-    private fun SpendingReport.totals() = totalCents to previousTotalCents
-
     @Test
-    fun `GIVEN the statement of this month open WHEN comparing with the previous one THEN both leave the installment out`() {
-        val subject = parcelLedger(
-            LocalDate(2026, 12, 12), 25, 5, listOf(11, 12),
-            spend("nov", 100_000L, "food", LocalDate(2026, 11, 3)),
-            spend("dec", 100_000L, "food", LocalDate(2026, 12, 3)),
+    fun `GIVEN installments in two months WHEN comparing them mid month THEN both count the installment alike`() {
+        val subject = Ledger(
+            listOf(account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 25)),
+            listOf(11, 12).map {
+                transaction(
+                    "parcel-$it",
+                    amountCents = -50_000L,
+                    date = LocalDate(2026, it, 5),
+                    categoryId = "rent",
+                    installmentNumber = it,
+                )
+            },
+            LocalDate(2026, 12, 15),
         )
 
-        assertEquals(100_000L to 100_000L, subject.spendingReport(InsightsFilter(), categories).totals())
-        assertEquals(
-            150_000L to 150_000L,
-            subject.spendingReport(InsightsFilter(includePending = true), categories).totals(),
-        )
-    }
+        val report = subject.spendingReport(InsightsFilter(), categories)
 
-    @Test
-    fun `GIVEN a custom period with an open statement WHEN comparing THEN the later closing leaves the previous one`() {
-        val subject = parcelLedger(
-            LocalDate(2026, 12, 15), 20, 10, listOf(11, 12),
-            spend("before", 30_000L, "food", LocalDate(2026, 11, 1)),
-        )
-        val filter = custom(LocalDate(2026, 11, 14), LocalDate(2026, 12, 14))
-
-        assertEquals(30_000L, subject.spendingReport(filter, categories).previousTotalCents)
-    }
-
-    @Test
-    fun `GIVEN the statement of this month closed WHEN comparing two weeks of it THEN nothing leaves the previous one`() {
-        val subject = parcelLedger(LocalDate(2026, 12, 16), 15, 5, listOf(12))
-        val filter = custom(LocalDate(2026, 12, 8), LocalDate(2026, 12, 14))
-
-        assertEquals(50_000L, subject.spendingReport(filter, categories).previousTotalCents)
-    }
-
-    @Test
-    fun `GIVEN the statement closing today WHEN comparing two weeks THEN nothing leaves the previous one`() {
-        val subject = parcelLedger(LocalDate(2026, 12, 15), 15, 5, listOf(12))
-        val filter = custom(LocalDate(2026, 12, 9), LocalDate(2026, 12, 15))
-
-        assertEquals(50_000L, subject.spendingReport(filter, categories).previousTotalCents)
-    }
-
-    @Test
-    fun `GIVEN a month that is over WHEN comparing it THEN nothing leaves the previous one`() {
-        val subject = parcelLedger(LocalDate(2026, 12, 15), 25, 5, listOf(10, 11))
-        val filter = InsightsFilter(month = YearMonth(2026, 11))
-
-        assertEquals(50_000L to 50_000L, subject.spendingReport(filter, categories).totals())
+        assertEquals(50_000L to 50_000L, report.totalCents to report.previousTotalCents)
     }
 }

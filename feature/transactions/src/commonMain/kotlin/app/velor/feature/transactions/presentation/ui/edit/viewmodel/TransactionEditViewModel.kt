@@ -18,7 +18,6 @@ import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.rule.displayIcon
-import app.velor.core.domain.finance.rule.OccurrencePayment
 import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.rule.installmentsMovingToStatement
 import app.velor.core.domain.finance.usecase.ConvertToSeriesUseCase
@@ -760,21 +759,18 @@ internal class TransactionEditViewModel(
             } else {
                 accountId == state.initialForm.accountId && date == state.initialForm.date
             }
-            val moving = if (
+            val moves = if (
                 info == null || !info.installment || series == null || target == null || today == null ||
                 accountId == null || unchanged || (info.thisOnly && state.keepsOutOfStatement)
             ) {
-                null
+                0
             } else {
                 installmentsMovingToStatement(
                     series, seriesMembers, target, info.scope, accountId, allAccounts, today,
                     date.takeIf { info.thisOnly },
                 )
             }
-            val moves = moving?.count ?: 0
-            val awaiting = moving?.awaiting == true
-            val paid = moving?.paidAfterAwaiting ?: 0
-            state.copy(statementMoves = moves, statementMovesAwait = awaiting, statementPaidAfterAwaiting = paid)
+            state.copy(statementMoves = moves)
         }
     }
 

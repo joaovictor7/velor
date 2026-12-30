@@ -16,7 +16,6 @@ import app.velor.core.domain.finance.provider.IdGenerator
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinancialAccountRepository
 import app.velor.core.domain.finance.repository.TagRepository
-import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
 import app.velor.core.domain.finance.rule.InstallmentStart
 import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.rule.canSettleEntry
@@ -53,7 +52,6 @@ internal class SeriesCreator(
                 closingDay = account.statementClosingDay,
                 today = today,
                 afterClosing = draft.afterStatementClosing,
-                settled = draft.firstSettled,
                 autoSettle = draft.autoSettle,
             )
         } else {
@@ -96,8 +94,8 @@ internal class SeriesCreator(
         stored: FinancialTransaction?,
     ): SeriesWrite {
         val first = upserts.firstOrNull() ?: return this
-        val onStatement = start?.outcome == FirstInstallmentOutcome.ON_STATEMENT
-        val settledFirst = if (settled && !onStatement) {
+        val paidByStatement = start?.paidByStatement == true
+        val settledFirst = if (settled && !paidByStatement) {
             first.copy(settled = true)
         } else {
             first

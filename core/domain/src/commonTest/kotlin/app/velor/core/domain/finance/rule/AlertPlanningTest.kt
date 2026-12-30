@@ -171,14 +171,6 @@ class AlertPlanningTest {
     }
 
     @Test
-    fun `GIVEN an installment waiting for a statement that closes later WHEN its date passed THEN it does not warn`() {
-        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 28)
-        val waiting = transaction("p", date = LocalDate(2026, 6, 14), installmentNumber = 1, seriesId = "s")
-
-        assertTrue(ledger(listOf(waiting), listOf(settling)).overdue().isEmpty())
-    }
-
-    @Test
     fun `GIVEN an account that settles without a closing day WHEN planning THEN its installment warns`() {
         val withoutDay = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = null)
         val pending = transaction("p", date = LocalDate(2026, 6, 20), installmentNumber = 1, seriesId = "s")

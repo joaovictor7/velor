@@ -32,22 +32,15 @@ fun List<CurrencyAmount>.splitByPrincipal(principal: String) =
 
 data class CurrencyTotal(val currency: String, val balanceCents: Long)
 
-fun statementPaymentDate(settleFrom: LocalDate?, closingDay: Int?, month: YearMonth): LocalDate? =
-    if (settleFrom != null && closingDay != null && month >= settleFrom.yearMonth) {
-        dateInMonth(month, closingDay)
-    } else {
-        null
-    }
+internal fun hasStatementIn(settleFrom: LocalDate?, closingDay: Int?, month: YearMonth): Boolean =
+    settleFrom != null && closingDay != null && month >= settleFrom.yearMonth
 
-internal fun followedStatementDate(transaction: FinancialTransaction, account: FinancialAccount?): LocalDate? =
-    if (transaction.isInstallment && transaction.autoSettle) {
-        statementPaymentDate(account?.settleInstallmentsFrom, account?.statementClosingDay, transaction.countingMonth)
-    } else {
-        null
-    }
+internal fun followsStatement(transaction: FinancialTransaction, account: FinancialAccount?): Boolean =
+    transaction.isInstallment && transaction.autoSettle &&
+        hasStatementIn(account?.settleInstallmentsFrom, account?.statementClosingDay, transaction.countingMonth)
 
 internal fun isOnStatement(transaction: FinancialTransaction, account: FinancialAccount?, today: LocalDate): Boolean =
-    followedStatementDate(transaction, account)?.let { today >= it } == true
+    followsStatement(transaction, account) && today >= transaction.date
 
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every
@@ -131,10 +124,6 @@ class Ledger(
     fun monthSummary(month: YearMonth = currentMonth, currency: String = principalCurrency): MonthSummary =
         summarize(countedEntries(DateRange(month.firstDay, month.lastDay), currency = currency))
 
-    /**
-     * The last day the totals of a period ending on [end] reach: the end of its month when it reaches today (an entry
-     * can be dated later: an installment on the statement, a payment made in advance, a bill still to pay).
-     */
     fun countedEnd(end: LocalDate): LocalDate = if (end >= today) end.yearMonth.lastDay else end
 
     /**
@@ -244,20 +233,21 @@ class Ledger(
     }
 
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)
-        .filterNot(::awaitsStatement)
-        .sortedWith(compareBy({ dueDate(it) }, { it.id }))
+        .filterNot(::isPendingOnStatement)
+        .sortedWith(compareBy({ it.dueDate }, { it.id }))
 
-    internal fun statementDate(transaction: FinancialTransaction): LocalDate? =
-        followedStatementDate(transaction, accountsById[transaction.accountId])
-
-    fun awaitsStatement(transaction: FinancialTransaction): Boolean =
-        !transaction.settled && statementDate(transaction)?.let { today < it } == true
+    fun isPendingOnStatement(transaction: FinancialTransaction): Boolean =
+        !transaction.settled && transaction.date > today &&
+            followsStatement(transaction, accountsById[transaction.accountId])
 
     private fun isOnStatement(transaction: FinancialTransaction) =
         isOnStatement(transaction, accountsById[transaction.accountId], today)
 
     private fun pendingUpTo(month: YearMonth) =
-        transactions.filter { !isSettled(it) && it.countingMonth <= month }
+        transactions.filter { !isSettled(it) && balanceMonth(it) <= month }
+
+    private fun balanceMonth(transaction: FinancialTransaction): YearMonth =
+        if (isPendingOnStatement(transaction)) transaction.date.yearMonth else transaction.countingMonth
 
     private fun FinancialTransaction.countsInFlow() =
         (type == TransactionType.INCOME || type == TransactionType.EXPENSE) &&

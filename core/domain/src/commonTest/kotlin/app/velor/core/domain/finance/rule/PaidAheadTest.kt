@@ -124,7 +124,7 @@ class PaidAheadTest : BaseTest() {
         val marked = future.copy(onNextStatement = true)
         val others = purchaseTransactions.map { if (it.id == marked.id) marked else it }
 
-        listOf(LocalDate(2026, 7, 10), LocalDate(2026, 7, 9), LocalDate(2026, 6, 10)).forEach { today ->
+        listOf(LocalDate(2026, 7, 9), LocalDate(2026, 6, 10)).forEach { today ->
             val result = editInstallment(marked, OccurrenceEdit(settled = true), today, others, listOf(card))
 
             val written = result.getOrNull()!!.upserts.single { it.id == marked.id }
