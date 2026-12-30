@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
 class BffPluginSyncRouteTest : BaseTest() {
 
     @Test
-    fun `GIVEN a sync address WHEN pushing and pulling THEN both go to it with method, body and query intact`() = runTest {
+    fun `GIVEN a sync address WHEN pushing and pulling THEN both go to it with method and body and query intact`() = runTest {
         val setup = Setup()
 
         setup.client.post(ApiRoutes.SYNC_PUSH) { setBody("changes") }
