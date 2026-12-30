@@ -47,6 +47,7 @@ import app.velor.core.domain.finance.usecase.PrepareFinanceImportUseCase
 import app.velor.core.domain.finance.usecase.RecordLastAccessUseCase
 import app.velor.core.domain.finance.usecase.ReplanAlertsUseCase
 import app.velor.core.domain.finance.usecase.RestoreTagUseCase
+import app.velor.core.domain.finance.usecase.ReturnToStatementUseCase
 import app.velor.core.domain.finance.usecase.SaveAccountUseCase
 import app.velor.core.domain.finance.usecase.SaveCategoryUseCase
 import app.velor.core.domain.finance.usecase.SaveTagUseCase
@@ -115,6 +116,7 @@ internal val coreDataFinanceModule = module {
     factoryOf(::SaveTransactionUseCase)
     factoryOf(::UndoSaveTransactionUseCase)
     factoryOf(::SetTransactionSettledUseCase)
+    factoryOf(::ReturnToStatementUseCase)
     factoryOf(::SettleEntryUseCase)
     factoryOf(::CreateSeriesUseCase)
     factoryOf(::UndoCreateSeriesUseCase)

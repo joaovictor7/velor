@@ -10,6 +10,8 @@ import app.velor.core.designsystem.resources.toast_marked_received
 import app.velor.core.designsystem.resources.toast_marked_received_today
 import app.velor.core.designsystem.resources.toast_read_failed
 import app.velor.feature.transactions.resources.Res
+import app.velor.feature.transactions.resources.tx_message_back_on_statement_awaiting
+import app.velor.feature.transactions.resources.tx_message_back_on_statement_paid
 import app.velor.feature.transactions.resources.tx_message_deleted
 import app.velor.feature.transactions.resources.tx_message_draft_discarded
 import app.velor.feature.transactions.resources.tx_message_installments_saved
@@ -38,6 +40,10 @@ internal sealed class TransactionMessage(
     data object MarkedReceivedToday : TransactionMessage(DsRes.string.toast_marked_received_today, ToastKind.Success)
     data object MarkedPending : TransactionMessage(DsRes.string.toast_marked_pending, ToastKind.Success)
     data object TakenOffStatement : TransactionMessage(Res.string.tx_message_off_statement, ToastKind.Success)
+    data object BackOnStatementPaid :
+        TransactionMessage(Res.string.tx_message_back_on_statement_paid, ToastKind.Success)
+    data object BackOnStatementAwaiting :
+        TransactionMessage(Res.string.tx_message_back_on_statement_awaiting, ToastKind.Success)
     data object Deleted : TransactionMessage(Res.string.tx_message_deleted, ToastKind.Success)
     data object SeriesSaved : TransactionMessage(Res.string.tx_message_series_saved, ToastKind.Success)
     data object SeriesDeleted : TransactionMessage(Res.string.tx_message_series_deleted, ToastKind.Success)

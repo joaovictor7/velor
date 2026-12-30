@@ -89,6 +89,8 @@
     <string name="ledger_error_text">Tente de novo em instantes.</string>
     <string name="detail_title">Lançamento</string>
     <string name="detail_see_sync">Ver sincronização</string>
+    <string name="detail_off_statement_note">Fora da fatura, você marca como paga</string>
+    <string name="detail_return_to_statement">Voltar para a fatura</string>
     <string name="detail_on_statement_note">Na fatura, já conta como paga</string>
     <string name="detail_awaits_statement_note">Na fatura, conta como paga em %1$s</string>
     <string name="detail_not_found">Lançamento não encontrado</string>
@@ -166,6 +168,8 @@
     <string name="tx_message_installments_saved">Parcelas salvas</string>
     <string name="tx_message_monthly_saved">Lançamento mensal salvo</string>
     <string name="tx_message_yearly_saved">Lançamento anual salvo</string>
+    <string name="tx_message_back_on_statement_paid">De volta à fatura, já conta como paga</string>
+    <string name="tx_message_back_on_statement_awaiting">De volta à fatura, conta como paga no fechamento</string>
     <string name="tx_message_off_statement">Parcela fora da fatura</string>
     <string name="detail_take_off_statement">Tirar da fatura</string>
     <string name="series_sheet_delete_title">Excluir da série</string>

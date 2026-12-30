@@ -2,6 +2,7 @@ package app.velor.core.domain.finance.rule
 
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
+import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.model.TransactionStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearMonth
@@ -42,6 +43,14 @@ fun FinancialTransaction.markPending(ledger: Ledger, now: Instant): FinancialTra
     val wouldBeOnStatement = ledger.status(pending) == TransactionStatus.ON_STATEMENT
     return if (wouldBeOnStatement) pending.copy(autoSettle = false) else pending
 }
+
+fun offStatementDate(
+    transaction: FinancialTransaction,
+    series: TransactionSeries?,
+    account: FinancialAccount?,
+): LocalDate? = transaction
+    .takeIf { !it.settled && !it.autoSettle && series?.autoSettle == true }
+    ?.let { followedStatementDate(it.copy(autoSettle = true), account) }
 
 enum class ClosingDayEffect { BACK_TO_PENDING, BECOMES_PAID }
 

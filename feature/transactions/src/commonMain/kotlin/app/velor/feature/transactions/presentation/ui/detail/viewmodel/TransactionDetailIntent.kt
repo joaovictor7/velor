@@ -15,6 +15,10 @@ internal sealed interface TransactionDetailIntent : Intent<TransactionDetailInte
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.togglePaid()
     }
 
+    data object ReturnToStatement : TransactionDetailIntent {
+        override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.returnToStatement()
+    }
+
     data object OpenSync : TransactionDetailIntent {
         override fun execute(intentReceiver: TransactionDetailIntentReceiver) = intentReceiver.openSync()
     }

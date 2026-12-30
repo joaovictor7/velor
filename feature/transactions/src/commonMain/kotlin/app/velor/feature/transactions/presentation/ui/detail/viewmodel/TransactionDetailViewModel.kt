@@ -27,10 +27,12 @@ import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.offStatementDate
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.OverduePayment
+import app.velor.core.domain.finance.usecase.ReturnToStatementUseCase
 import app.velor.core.domain.finance.usecase.SavedSeries
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
@@ -71,6 +73,7 @@ internal class TransactionDetailViewModel(
     private val observeTags: ObserveTagsUseCase,
     private val transactions: FinancialTransactionRepository,
     private val setSettled: SetTransactionSettledUseCase,
+    private val putBackOnStatement: ReturnToStatementUseCase,
     private val undoSave: UndoSaveTransactionUseCase,
     private val deleteSeries: DeleteSeriesOccurrenceUseCase,
     private val stopSeries: StopSeriesRepeatingUseCase,
@@ -90,6 +93,7 @@ internal class TransactionDetailViewModel(
         val transfer: TransferAmounts?,
         val paidByHand: Boolean,
         val outcome: EntryOutcome,
+        val offStatement: Boolean,
         val today: LocalDate,
     )
 
@@ -262,6 +266,35 @@ internal class TransactionDetailViewModel(
         }
     }
 
+    override fun returnToStatement() {
+        val state = _uiState.value
+        if (!state.offStatement || state.locked) return
+        val id = transactionId
+        _uiState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask(
+                onError = { messenger.show(TransactionMessage.Failed) },
+                onCompletion = { updateShown(id) { it.copy(busy = false) } },
+            ) {
+                when (val result = putBackOnStatement(id)) {
+                    is FinanceResult.Success -> {
+                        val message = if (result.value.onStatement) {
+                            TransactionMessage.BackOnStatementPaid
+                        } else {
+                            TransactionMessage.BackOnStatementAwaiting
+                        }
+                        messenger.show(message, undo = { undoSave(result.value.saved) })
+                        if (!docked) updateShown(id) { it.copy(closed = true, finished = true) }
+                    }
+                    is FinanceResult.Failure -> when (result.error) {
+                        FinanceError.NoChange -> Unit
+                        else -> messenger.show(TransactionMessage.Failed)
+                    }
+                }
+            }
+        }
+    }
+
     override fun delete() {
         val state = _uiState.value
         val entry = state.entry ?: return
@@ -352,6 +385,11 @@ internal class TransactionDetailViewModel(
                             transfer = transfer,
                             paidByHand = owner?.autoSettle == false,
                             outcome = ledger.outcomeOf(tx),
+                            offStatement = offStatementDate(
+                                tx,
+                                owner,
+                                ledger.accounts.firstOrNull { it.id == tx.accountId },
+                            ) != null,
                             today = ledger.today,
                         )
                     }
@@ -370,6 +408,7 @@ internal class TransactionDetailViewModel(
                                 impact = null,
                                 transfer = null,
                                 outcome = null,
+                                offStatement = false,
                                 overduePayment = null,
                                 sheet = null,
                                 confirmDeleteAll = false,
@@ -384,6 +423,7 @@ internal class TransactionDetailViewModel(
                             transfer = found.transfer,
                             paidByHand = found.paidByHand,
                             outcome = found.outcome,
+                            offStatement = found.offStatement,
                             today = found.today,
                             overduePayment = it.overduePayment?.stillOverdueIn(listOf(found.entry)),
                         )
