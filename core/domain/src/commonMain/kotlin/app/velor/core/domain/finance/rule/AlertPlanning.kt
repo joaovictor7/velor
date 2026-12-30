@@ -23,7 +23,7 @@ const val ALERT_HORIZON_DAYS = 60
 
 fun Ledger.plannedAlerts(preferences: AlertPreferences, timeZone: TimeZone): List<Alert> {
     val days = today..today.plus(ALERT_HORIZON_DAYS, DateTimeUnit.DAY)
-    return (transactionAlertDays(days) + statementAlertDays(days))
+    return (transactionAlertDays() + statementAlertDays(days))
         .filter { (type, _, day) -> preferences.isEnabled(type) && day in days }
         .map { (type, targetId, day) ->
             Alert(
@@ -37,14 +37,13 @@ fun Ledger.plannedAlerts(preferences: AlertPreferences, timeZone: TimeZone): Lis
         .sortedWith(compareBy({ it.notifyAt }, { it.id }))
 }
 
-private fun Ledger.transactionAlertDays(days: ClosedRange<LocalDate>): List<Triple<AlertType, String, LocalDate>> {
+private fun Ledger.transactionAlertDays(): List<Triple<AlertType, String, LocalDate>> {
     val accountsById = accounts.associateBy { it.id }
     return transactions.mapNotNull { transaction ->
         val type = transaction.alertType() ?: return@mapNotNull null
         val account = accountsById[transaction.accountId] ?: return@mapNotNull null
         val day = alertDay(transaction, type)
-        val settledByThen = day in days &&
-            (transaction.settled || isOnStatement(transaction, account, day))
+        val settledByThen = transaction.settled || followsStatement(transaction, account)
         if (settledByThen) null else Triple(type, transaction.id, day)
     }
 }
@@ -63,8 +62,8 @@ private fun Ledger.statementAlertDays(days: ClosedRange<LocalDate>): List<Triple
     }
 }
 
-private fun Ledger.alertDay(transaction: FinancialTransaction, type: AlertType): LocalDate {
-    val due = dueDate(transaction)
+private fun alertDay(transaction: FinancialTransaction, type: AlertType): LocalDate {
+    val due = transaction.dueDate
     return if (type == AlertType.OVERDUE_PAYMENT) due.plus(1, DateTimeUnit.DAY) else due
 }
 
@@ -106,7 +105,7 @@ fun Ledger.alertItems(alerts: List<Alert>, categories: List<Category>, hideValue
                     .ifBlank { null },
                 amountCents = transaction.amountCents.takeUnless { hideValues },
                 currency = account.currency,
-                referenceDate = dueDate(transaction),
+                referenceDate = transaction.dueDate,
                 statementMonth = transaction.countingMonth.takeIf { transaction.onNextStatement },
                 settled = settled,
             )

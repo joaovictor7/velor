@@ -821,8 +821,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
 
             vm.write("mercado 3x 900 inter")
 
-            assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-            assertFalse(vm.form.settled)
+            assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
             vm.save()
             assertEquals(3, transactions.stored.size)
             assertTrue(transactions.stored.all { !it.settled })
@@ -842,27 +841,18 @@ class TransactionEditQuickEntryTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN installments awaiting this statement WHEN the text is applied THEN the first one is not paid without a tap`() {
-        val vm = viewModel(accounts = cardAccounts(closingDay = 20))
-
-        vm.write("mercado 3x 900 inter")
-
-        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
-        assertFalse(vm.form.settled)
-    }
-
-    @Test
     fun `GIVEN the paid switch turned on by hand WHEN the text changes the date THEN the switch goes back to off`() {
         val vm = viewModel(accounts = cardAccounts(closingDay = 10))
         vm.selectAccount("in")
         vm.setRepeat(EntryRepeat.Installments)
+        vm.write("mercado 900 dia 20")
         vm.setSettled(true)
         assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
         assertTrue(vm.form.settled)
 
-        vm.write("mercado 900 ontem")
+        vm.write("mercado 900 dia 22")
 
-        assertEquals(TEST_TODAY.minus(1, DateTimeUnit.DAY), vm.form.date)
+        assertEquals(LocalDate(2026, 6, 22), vm.form.date)
         assertFalse(vm.form.settled)
     }
 
@@ -881,7 +871,7 @@ class TransactionEditQuickEntryTest : BaseTest() {
                 listOf(LocalDate(2026, 6, 15), LocalDate(2026, 7, 15), LocalDate(2026, 8, 15)),
                 transactions.stored.sortedBy { it.installmentNumber }.map { it.date },
             )
-            assertFalse(vm.form.settled)
+            assertFalse(vm.uiState.value.offersSettledChoice)
             assertTrue(transactions.stored.all { !it.settled })
         }
 

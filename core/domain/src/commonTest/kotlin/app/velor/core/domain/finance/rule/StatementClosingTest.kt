@@ -1,14 +1,12 @@
 package app.velor.core.domain.finance.rule
 
-import app.velor.core.domain.finance.account
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StatementClosingTest {
-
-    private val settling = account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20)
 
     @Test
     fun `GIVEN closing day 25 WHEN buying around the day THEN only the days before it stay in the month`() {
@@ -52,14 +50,14 @@ class StatementClosingTest {
     }
 
     @Test
-    fun `GIVEN a statement valid from december WHEN the first installment falls before it THEN it does not land`() {
+    fun `GIVEN a statement valid from december WHEN asking a month THEN only december on has it`() {
         val from = LocalDate(2026, 12, 1)
 
-        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2026, 11, 28), afterClosing = true))
-        assertFalse(firstInstallmentLandsOnStatement(from, LocalDate(2026, 11, 28), afterClosing = false))
-        assertFalse(firstInstallmentLandsOnStatement(from, LocalDate(2026, 10, 31), afterClosing = true))
-        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2026, 12, 1), afterClosing = false))
-        assertTrue(firstInstallmentLandsOnStatement(from, LocalDate(2027, 3, 5), afterClosing = false))
-        assertFalse(firstInstallmentLandsOnStatement(null, LocalDate(2026, 12, 1), afterClosing = true))
+        assertTrue(hasStatementIn(from, 20, YearMonth(2026, 12)))
+        assertFalse(hasStatementIn(from, 20, YearMonth(2026, 11)))
+        assertTrue(hasStatementIn(from, 20, YearMonth(2027, 3)))
+        assertFalse(hasStatementIn(null, 20, YearMonth(2026, 12)))
+        assertFalse(hasStatementIn(from, null, YearMonth(2026, 12)))
+        assertTrue(hasStatementIn(LocalDate(2026, 12, 31), 20, YearMonth(2026, 12)))
     }
 }

@@ -183,16 +183,7 @@ fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): S
     val entries = entriesOf(periods.current, filter, TransactionType.EXPENSE)
     val current = totalsByCategory(entries, categories)
     val comparable = totalsByCategory(entries.filter { it.countingDate <= today }, categories)
-    val previousEntries = entriesOf(periods.previous, filter, TransactionType.EXPENSE)
-    val withOpenStatement = if (filter.includePending) {
-        emptySet()
-    } else {
-        accountsWithOpenStatement(periods.current.end.yearMonth)
-    }
-    val previous = totalsByCategory(
-        previousEntries.filterNot { it.accountId in withOpenStatement && closedAfter(it, periods.previous.end) },
-        categories,
-    )
+    val previous = totalsByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
     val ranked = rankByAmount(current)
     val total = ranked.sumOf { it.second }
     val comparableTotal = comparable.values.sum()
@@ -315,13 +306,6 @@ fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
         )
     }
 }
-
-private fun Ledger.accountsWithOpenStatement(month: YearMonth): Set<String> = accounts.filter { account ->
-    statementPaymentDate(account.settleInstallmentsFrom, account.statementClosingDay, month)?.let { it > today } == true
-}.mapTo(mutableSetOf()) { it.id }
-
-private fun Ledger.closedAfter(transaction: FinancialTransaction, end: LocalDate): Boolean =
-    !transaction.settled && statementDate(transaction)?.let { it > end } == true
 
 private fun Ledger.entriesOf(
     range: DateRange,

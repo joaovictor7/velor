@@ -91,10 +91,10 @@ class NextStatementUseCasesTest {
                 parcels().map { it.date },
             )
             assertTrue(parcels().all { it.onNextStatement })
-            assertEquals(listOf(true, false, false), parcels().map { it.settled })
+            assertEquals(listOf(false, false, false), parcels().map { it.settled })
             val ledger = Ledger(accounts.stored, transactions.stored, TODAY)
             assertEquals(
-                listOf(TransactionStatus.SETTLED, TransactionStatus.PENDING, TransactionStatus.PENDING),
+                listOf(TransactionStatus.ON_STATEMENT, TransactionStatus.PENDING, TransactionStatus.PENDING),
                 parcels().map { ledger.status(it) },
             )
             assertEquals(LocalDate(2026, 6, 10), seriesRepository.stored.single().startDate)
@@ -172,7 +172,7 @@ class NextStatementUseCasesTest {
     }
 
     @Test
-    fun `GIVEN marked installments WHEN the account drops its statement THEN the marks and dates stay pending`() =
+    fun `GIVEN marked installments WHEN the account drops its statement THEN marks stay and the reached one is paid`() =
         runTest {
             create(purchase(LocalDate(2026, 6, 10), accountId = "target"))
             val before = parcels()
@@ -186,7 +186,8 @@ class NextStatementUseCasesTest {
             )
 
             assertEquals(before.map { it.date }, parcels().map { it.date })
-            assertTrue(parcels().all { it.onNextStatement && !it.settled })
+            assertTrue(parcels().all { it.onNextStatement })
+            assertEquals(listOf(before.first().id), accounts.settledInstallments.map { it.id })
         }
 
     private fun paidEntry(date: LocalDate) =
@@ -252,7 +253,7 @@ class NextStatementUseCasesTest {
         }
 
     @Test
-    fun `GIVEN an old purchase WHEN choosing the next statement THEN the started statement months are on it`() =
+    fun `GIVEN an old purchase WHEN choosing the next statement THEN the reached dates are on it`() =
         runTest {
             clock.today = LocalDate(2026, 6, 20)
             assertEquals(0L, ledger().balance("a"))
@@ -261,8 +262,8 @@ class NextStatementUseCasesTest {
 
             val after = ledger()
             assertTrue(parcels().all { it.onNextStatement && !it.settled })
-            assertEquals(listOf(true, true, true, false, false, false), parcels().map { after.isSettled(it) })
-            assertEquals(-15_000L, after.balance("a"))
+            assertEquals(listOf(true, true, true, true, false, false), parcels().map { after.isSettled(it) })
+            assertEquals(-20_000L, after.balance("a"))
         }
 
     @Test
@@ -272,25 +273,11 @@ class NextStatementUseCasesTest {
             create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
 
             assertTrue(parcels().all { !it.settled })
-            assertEquals(-10_000L, ledger().balance("a"))
+            assertEquals(-20_000L, ledger().balance("a"))
         }
 
     @Test
-    fun `GIVEN a paid entry WHEN converting it on the next statement THEN the first installment stays paid`() =
-        runTest {
-            val date = LocalDate(2026, 6, 10)
-            transactions.upsert(paidEntry(date))
-            assertEquals(-30_000L, ledger().balance("a"))
-
-            convert("loose", purchase(date, firstSettled = true))
-
-            assertEquals("loose", parcels().first().id)
-            assertEquals(listOf(date, null, null), parcels().map { it.date.takeIf { _ -> it.settled } })
-            assertEquals(-10_000L, ledger().balance("a"))
-        }
-
-    @Test
-    fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the started months are on it`() =
+    fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the reached dates are on it`() =
         runTest {
             clock.today = LocalDate(2026, 6, 20)
             val date = LocalDate(2026, 3, 20)
@@ -299,6 +286,6 @@ class NextStatementUseCasesTest {
             convert("loose", purchase(date, count = 6, firstSettled = true))
 
             assertTrue(parcels().all { !it.settled })
-            assertEquals(-15_000L, ledger().balance("a"))
+            assertEquals(-20_000L, ledger().balance("a"))
         }
 }

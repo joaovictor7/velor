@@ -7,6 +7,7 @@ import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionType
 import app.velor.core.domain.finance.repository.FinancialTransactionRepository
+import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
@@ -150,9 +151,9 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a pending marked installment of today WHEN opened THEN it is on the next invoice and can be paid`() =
+    fun `GIVEN a pending marked installment of a later day WHEN opened THEN it is on the next invoice and can be paid`() =
         runTest {
-            purchase(date = TEST_TODAY, nextStatement = true)
+            purchase(date = LocalDate(2026, 6, 22), nextStatement = true)
 
             val state = viewModel(installmentId(1)).uiState.value
 
@@ -183,21 +184,22 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN a pending marked installment WHEN paying ahead THEN it is paid on its date and counts later`() =
         runTest {
-            purchase(date = TEST_TODAY, nextStatement = true)
+            purchase(date = LocalDate(2026, 6, 22), nextStatement = true)
             val viewModel = viewModel(installmentId(1))
 
             viewModel.togglePaid()
 
             assertEquals(TransactionMessage.MarkedPaid, messenger.shown.single().message)
-            assertEquals(TEST_TODAY, transactions.get(installmentId(1))!!.date)
+            assertEquals(LocalDate(2026, 6, 22), transactions.get(installmentId(1))!!.date)
             assertTrue(transactions.get(installmentId(1))!!.settled)
             assertEquals(LedgerEntryStatus.NextInvoicePaid, viewModel.uiState.value.entry!!.status)
+            assertEquals(EntryState.PAID, viewModel.uiState.value.outcome!!.state)
         }
 
     @Test
     fun `GIVEN a paid marked installment WHEN toggling THEN it goes back to the next invoice as pending`() =
         runTest {
-            purchase(date = TEST_TODAY, nextStatement = true)
+            purchase(date = LocalDate(2026, 6, 22), nextStatement = true)
             viewModel(installmentId(1)).togglePaid()
             messenger.shown.clear()
             val viewModel = viewModel(installmentId(1))
@@ -265,18 +267,6 @@ class TransactionDetailStatementTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a marked installment in its statement month WHEN opened THEN it has no statement month of its own`() =
-        runTest {
-            clock.today = LocalDate(2026, 6, 20)
-            purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
-
-            val entry = viewModel(installmentId(1)).uiState.value.entry!!
-
-            assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
-            assertNull(entry.statementMonth)
-        }
-
-    @Test
     fun `GIVEN a purchase paid by hand WHEN opened THEN it says so`() =
         runTest {
             purchase(date = LocalDate(2026, 5, 10), automatic = false)
@@ -298,49 +288,50 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an installment before the closing WHEN opened THEN it says when the statement counts it as paid`() =
+    fun `GIVEN an installment before its date WHEN opened THEN it is pending on the statement`() =
         runTest {
-            purchase(date = LocalDate(2026, 6, 10))
+            purchase(date = LocalDate(2026, 6, 20))
 
             val state = viewModel(installmentId(1)).uiState.value
 
-            assertEquals(LedgerEntryStatus.AwaitingStatement, state.entry!!.status)
-            assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+            assertEquals(LedgerEntryStatus.PendingOnInvoice, state.entry!!.status)
+            assertTrue(state.outcome!!.pendingOnStatement)
         }
 
     @Test
-    fun `GIVEN an installment on the next statement WHEN opened THEN the date is the one of that statement`() =
+    fun `GIVEN an installment out of the calculations WHEN opened THEN it is still pending on the statement`() =
         runTest {
-            purchase(date = TEST_TODAY, nextStatement = true)
-
-            val state = viewModel(installmentId(1)).uiState.value
-
-            assertEquals(LocalDate(2026, 7, 20), state.outcome!!.awaitedStatementDate)
-        }
-
-    @Test
-    fun `GIVEN an installment out of the calculations WHEN opened THEN it still awaits the statement`() =
-        runTest {
-            purchase(date = LocalDate(2026, 6, 10))
+            purchase(date = LocalDate(2026, 6, 20))
             val id = installmentId(1)
             transactions.upsert(transactions.get(id)!!.copy(excludedFromTotals = true))
 
             val state = viewModel(id).uiState.value
 
-            assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+            assertTrue(state.outcome!!.pendingOnStatement)
         }
 
     @Test
-    fun `GIVEN nothing that awaits WHEN opened THEN there is no statement date`() = runTest {
+    fun `GIVEN nothing left for the statement WHEN opened THEN it is not pending on it`() = runTest {
         purchase(date = LocalDate(2026, 6, 10), accountId = "plain")
         purchase(id = "paid", date = LocalDate(2026, 6, 10))
         transactions.upsert(transactions.get(installmentId(1, "paid"))!!.copy(settled = true))
         purchase(id = "closed", date = LocalDate(2026, 5, 10))
 
         listOf(installmentId(1), installmentId(1, "paid"), installmentId(1, "closed")).forEach {
-            assertNull(viewModel(it).uiState.value.outcome!!.awaitedStatementDate)
+            assertFalse(viewModel(it).uiState.value.outcome!!.pendingOnStatement)
         }
     }
+
+    @Test
+    fun `GIVEN an installment on the next statement WHEN its date arrives THEN it is on the statement and counts later`() =
+        runTest {
+            purchase(date = LocalDate(2026, 6, 10), nextStatement = true)
+
+            val state = viewModel(installmentId(1)).uiState.value
+
+            assertEquals(LedgerEntryStatus.NextInvoicePaid, state.entry!!.status)
+            assertEquals(EntryState.ON_STATEMENT, state.outcome!!.state)
+        }
 
     private class GatedTransactions(
         private val stored: FinancialTransactionRepository,
@@ -436,7 +427,7 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN a closed statement WHEN going back to it THEN the message says paid and the screen closes`() = runTest {
+    fun `GIVEN a reached date WHEN going back to the statement THEN the message says paid and the screen closes`() = runTest {
         val id = offStatementInstallment(LocalDate(2026, 6, 25))
         val viewModel = viewModel(id)
         assertTrue(viewModel.uiState.value.offStatement)
@@ -451,13 +442,13 @@ class TransactionDetailStatementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN an open statement WHEN going back and undoing THEN it awaits and then leaves the statement again`() =
+    fun `GIVEN a date still ahead WHEN going back and undoing THEN it is pending and then leaves the statement again`() =
         runTest {
-            val id = offStatementInstallment(LocalDate(2026, 6, 15))
+            val id = offStatementInstallment(LocalDate(2026, 6, 5))
 
             viewModel(id).returnToStatement()
 
-            assertEquals(TransactionMessage.BackOnStatementAwaiting, messenger.shown.single().message)
+            assertEquals(TransactionMessage.BackOnStatementPending, messenger.shown.single().message)
             messenger.shown.single().undo!!.invoke()
 
             assertFalse(transactions.get(id)!!.autoSettle)
@@ -467,7 +458,7 @@ class TransactionDetailStatementTest : BaseTest() {
 
     @Test
     fun `GIVEN a docked detail WHEN going back to the statement THEN it stays open and updates the note`() = runTest {
-        val id = offStatementInstallment(LocalDate(2026, 6, 15))
+        val id = offStatementInstallment(LocalDate(2026, 6, 5))
         val viewModel = viewModel(id)
         viewModel.show(id, docked = true)
 
@@ -478,7 +469,7 @@ class TransactionDetailStatementTest : BaseTest() {
         assertFalse(state.finished)
         assertFalse(state.locked)
         assertFalse(state.offStatement)
-        assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+        assertTrue(state.outcome!!.pendingOnStatement)
     }
 
     @Test

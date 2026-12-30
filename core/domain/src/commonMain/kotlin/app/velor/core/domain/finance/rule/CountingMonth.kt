@@ -17,12 +17,10 @@ val FinancialTransaction.countingMonth: YearMonth get() = countingMonth(date, on
 /** The day this transaction starts to count: its date, or the first day of its statement month when marked. */
 val FinancialTransaction.countingDate: LocalDate get() = if (onNextStatement) countingMonth.firstDay else date
 
-fun Ledger.dueDate(transaction: FinancialTransaction): LocalDate = statementDate(transaction)
-    ?: if (transaction.onNextStatement) transaction.countingMonth.lastDay else transaction.date
+val FinancialTransaction.dueDate: LocalDate get() = if (onNextStatement) countingMonth.lastDay else date
 
 fun Ledger.isDueToday(transaction: FinancialTransaction): Boolean =
-    !isSettled(transaction) && !awaitsStatement(transaction) && !transaction.onNextStatement &&
-        transaction.date == today
+    !isSettled(transaction) && !transaction.onNextStatement && transaction.date == today
 
 fun Ledger.isOverdue(transaction: FinancialTransaction): Boolean =
-    !isSettled(transaction) && dueDate(transaction) < today
+    !isSettled(transaction) && transaction.dueDate < today

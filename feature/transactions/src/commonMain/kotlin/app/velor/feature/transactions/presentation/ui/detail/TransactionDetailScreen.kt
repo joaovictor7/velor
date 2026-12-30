@@ -80,7 +80,7 @@ import app.velor.feature.transactions.resources.detail_mark_paid
 import app.velor.feature.transactions.resources.detail_mark_pending
 import app.velor.feature.transactions.resources.detail_mark_received
 import app.velor.feature.transactions.resources.detail_not_found
-import app.velor.feature.transactions.resources.detail_awaits_statement_note
+import app.velor.feature.transactions.resources.detail_pending_on_statement_note
 import app.velor.feature.transactions.resources.detail_off_statement_note
 import app.velor.feature.transactions.resources.detail_return_to_statement
 import app.velor.feature.transactions.resources.detail_on_statement_note
@@ -321,11 +321,10 @@ private fun DetailContent(
                     }
                 }
             }
-            val awaitedDate = outcome?.awaitedStatementDate
             val statementNote = when {
-                entry.status == LedgerEntryStatus.OnInvoice -> stringResource(Res.string.detail_on_statement_note)
-                awaitedDate != null ->
-                    stringResource(Res.string.detail_awaits_statement_note, dayMonthText(awaitedDate))
+                outcome?.state == EntryState.ON_STATEMENT -> stringResource(Res.string.detail_on_statement_note)
+                outcome?.pendingOnStatement == true ->
+                    stringResource(Res.string.detail_pending_on_statement_note, dayMonthText(entry.date))
                 offStatement -> stringResource(Res.string.detail_off_statement_note)
                 else -> null
             }

@@ -258,10 +258,10 @@ class LedgerEntryFactoryStatementTest {
         assertTrue(entry.canPay)
     }
 
+    private val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
+
     @Test
     fun `GIVEN a marked installment the statement settles WHEN in its month THEN it is on the invoice`() {
-        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
-
         val entry = entry(installment(), today = LocalDate(2027, 1, 31), card = card)
 
         assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
@@ -271,8 +271,6 @@ class LedgerEntryFactoryStatementTest {
 
     @Test
     fun `GIVEN a marked installment the statement settles WHEN seen in the purchase month THEN it is paid next`() {
-        val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
-
         val entry = entry(
             installment(),
             today = LocalDate(2027, 1, 31),
@@ -285,35 +283,33 @@ class LedgerEntryFactoryStatementTest {
         assertFalse(entry.canPay)
     }
 
-    private val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
-
     @Test
-    fun `GIVEN an installment of the statement WHEN the eve of the closing THEN it awaits the statement`() {
-        val entry = entry(installment(), today = LocalDate(2027, 1, 30), card = card)
+    fun `GIVEN an installment of the statement WHEN the eve of its date THEN it is pending on the invoice`() {
+        val entry = entry(installment(), today = LocalDate(2026, 12, 27), shownMonth = YearMonth(2027, 1), card = card)
 
-        assertEquals(LedgerEntryStatus.AwaitingStatement, entry.status)
-        assertEquals(StatusType.AwaitingStatement, entry.statusType())
+        assertEquals(LedgerEntryStatus.PendingOnInvoice, entry.status)
+        assertEquals(StatusType.PendingOnInvoice, entry.statusType())
         assertEquals(StatusType.OutOfCalc, entry.copy(outOfCalc = true).statusType())
     }
 
     @Test
-    fun `GIVEN an installment of the statement WHEN the closing day arrives THEN it is on the invoice`() {
-        val entry = entry(installment(), today = LocalDate(2027, 1, 31), card = card)
+    fun `GIVEN an installment of the statement WHEN its date arrives THEN it is on the invoice`() {
+        val entry = entry(installment(), today = LocalDate(2026, 12, 28), shownMonth = YearMonth(2027, 1), card = card)
 
         assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
         assertEquals(StatusType.OnInvoice, entry.statusType())
     }
 
     @Test
-    fun `GIVEN an awaiting installment WHEN seen in the purchase month THEN it is on the next invoice`() {
-        val entry = entry(installment(), today = LocalDate(2027, 1, 1), shownMonth = YearMonth(2026, 12), card = card)
+    fun `GIVEN an installment before its date WHEN seen in the purchase month THEN it is on the next invoice`() {
+        val entry = entry(installment(), today = LocalDate(2026, 12, 27), shownMonth = YearMonth(2026, 12), card = card)
 
         assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
         assertEquals(1, entry.statementMonth)
     }
 
     @Test
-    fun `GIVEN an installment paid by hand WHEN before the closing THEN it is settled and not awaiting`() {
+    fun `GIVEN an installment paid by hand WHEN read THEN it is settled and not pending on the invoice`() {
         val entry = entry(
             installment(settled = true, onNextStatement = false, date = LocalDate(2027, 1, 10)),
             today = LocalDate(2027, 1, 15),

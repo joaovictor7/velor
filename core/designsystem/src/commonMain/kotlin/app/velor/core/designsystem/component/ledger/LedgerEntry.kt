@@ -22,7 +22,7 @@ import kotlinx.datetime.yearMonth
 
 enum class LedgerEntryKind { Expense, Income, Transfer, Adjustment }
 
-enum class LedgerEntryStatus { Settled, Pending, AwaitingStatement, Overdue, OnInvoice, NextInvoice, NextInvoicePaid }
+enum class LedgerEntryStatus { Settled, Pending, PendingOnInvoice, Overdue, OnInvoice, NextInvoice, NextInvoicePaid }
 
 /**
  * A transaction as the lists and the detail show it; [amountCents] follows the point of view it was built for.
@@ -111,7 +111,7 @@ class LedgerEntryFactory(
                 if (outcome.countsLater) LedgerEntryStatus.NextInvoicePaid else LedgerEntryStatus.OnInvoice
             EntryState.PENDING -> when {
                 outcome.countsLater -> LedgerEntryStatus.NextInvoice
-                outcome.awaitedStatementDate != null -> LedgerEntryStatus.AwaitingStatement
+                outcome.pendingOnStatement -> LedgerEntryStatus.PendingOnInvoice
                 else -> LedgerEntryStatus.Pending
             }
             EntryState.OVERDUE -> LedgerEntryStatus.Overdue

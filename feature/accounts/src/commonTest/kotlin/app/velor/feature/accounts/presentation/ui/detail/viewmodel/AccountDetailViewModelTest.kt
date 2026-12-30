@@ -648,7 +648,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a December purchase on the next statement WHEN moving to January THEN December badges the next statement and January awaits it`() =
+    fun `GIVEN a December purchase on the next statement WHEN moving to January THEN December badges the next statement and January holds it pending`() =
         runTest {
             givenStatementAccount(closingDay = 25)
             givenInstallment("next", -700L, date = LocalDate(2026, 12, 28), onNextStatement = true, settled = false)
@@ -658,7 +658,7 @@ class AccountDetailViewModelTest : BaseTest() {
             assertEquals(LedgerEntryStatus.NextInvoice, viewModel.statusOf("next"))
 
             viewModel.selectMonth(YearMonth(2027, 1))
-            assertEquals(LedgerEntryStatus.AwaitingStatement, viewModel.statusOf("next"))
+            assertEquals(LedgerEntryStatus.PendingOnInvoice, viewModel.statusOf("next"))
         }
 
     @Test

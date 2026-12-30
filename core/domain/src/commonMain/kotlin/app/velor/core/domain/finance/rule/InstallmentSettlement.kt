@@ -44,31 +44,9 @@ fun FinancialTransaction.markPending(ledger: Ledger, now: Instant): FinancialTra
     return if (wouldBeOnStatement) pending.copy(autoSettle = false) else pending
 }
 
-fun offStatementDate(
+fun isOffStatement(
     transaction: FinancialTransaction,
     series: TransactionSeries?,
     account: FinancialAccount?,
-): LocalDate? = transaction
-    .takeIf { !it.settled && !it.autoSettle && series?.autoSettle == true }
-    ?.let { followedStatementDate(it.copy(autoSettle = true), account) }
-
-enum class ClosingDayEffect { BACK_TO_PENDING, BECOMES_PAID }
-
-fun closingDayChangeEffect(
-    account: FinancialAccount,
-    transactions: List<FinancialTransaction>,
-    closingDay: Int,
-    today: LocalDate,
-): ClosingDayEffect? {
-    if (account.statementClosingDay == null || account.statementClosingDay == closingDay) return null
-    val changed = account.copy(statementClosingDay = closingDay)
-    return transactions.filter { it.accountId == account.id && !it.settled }.firstNotNullOfOrNull {
-        val before = isOnStatement(it, account, today)
-        val after = isOnStatement(it, changed, today)
-        when {
-            before == after -> null
-            before -> ClosingDayEffect.BACK_TO_PENDING
-            else -> ClosingDayEffect.BECOMES_PAID
-        }
-    }
-}
+): Boolean = !transaction.settled && !transaction.autoSettle && series?.autoSettle == true &&
+    followsStatement(transaction.copy(autoSettle = true), account)

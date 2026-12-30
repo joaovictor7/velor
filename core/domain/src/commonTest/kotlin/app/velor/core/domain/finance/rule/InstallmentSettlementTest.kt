@@ -41,7 +41,7 @@ class InstallmentSettlementTest : BaseTest() {
     }
 
     @Test
-    fun `GIVEN the option on since April WHEN turning it off THEN settles the covered installments on day 1 of their month`() {
+    fun `GIVEN the option on since April WHEN turning it off THEN settles the covered installments already due`() {
         val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val transactions = listOf(
             installment("march", 3),
@@ -53,9 +53,9 @@ class InstallmentSettlementTest : BaseTest() {
         val change = withoutInstallmentSettlement(acc, transactions, TODAY, NOW)
 
         assertNull(change.account.settleInstallmentsFrom)
-        assertEquals(listOf("april", "june"), change.settledInstallments.map(FinancialTransaction::id))
+        assertEquals(listOf("april"), change.settledInstallments.map(FinancialTransaction::id))
         assertEquals(
-            listOf(LocalDate(2026, 4, 20), LocalDate(2026, 6, 20)),
+            listOf(LocalDate(2026, 4, 20)),
             change.settledInstallments.map { it.date.takeIf { _ -> it.settled } },
         )
     }
@@ -91,7 +91,7 @@ class InstallmentSettlementTest : BaseTest() {
     fun `GIVEN an installment on the statement WHEN marking it pending THEN it leaves the statement for good`() {
         val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
-        val paid = installment("june", 6, settled = true)
+        val paid = installment("june", 6, settled = true).copy(date = LocalDate(2026, 6, 10))
         val pending = paid.markPending(ledger, NOW)
 
         assertEquals(false, pending.autoSettle)
@@ -123,92 +123,54 @@ class InstallmentSettlementTest : BaseTest() {
         assertEquals(true, settled.markPending(ledger, NOW).autoSettle)
     }
 
-    private fun cardClosing(day: Int?) =
+    private fun cardClosing(day: Int) =
         account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = day)
 
     @Test
-    fun `GIVEN the current statement still open WHEN turning the option off THEN only the closed months are paid`() {
-        val items = listOf(installment("april", 4), installment("may", 5), installment("june", 6))
-
-        val change = withoutInstallmentSettlement(cardClosing(20), items, TODAY, NOW)
-
-        assertEquals(listOf("april", "may"), change.settledInstallments.map { it.id })
-        val ledger = Ledger(listOf(change.account), items, TODAY)
-        assertEquals(TransactionStatus.PENDING, ledger.status(items.last()))
-    }
-
-    @Test
-    fun `GIVEN a payment made before the closing WHEN undoing it THEN it waits for the statement again`() {
-        val acc = cardClosing(20)
+    fun `GIVEN a payment made before its date WHEN undoing it THEN it waits for that date again`() {
+        val acc = cardClosing(10)
         val paid = installment("june", 6, settled = true)
 
         val pending = paid.markPending(Ledger(listOf(acc), listOf(paid), TODAY), NOW)
 
         assertTrue(pending.autoSettle)
-        assertTrue(Ledger(listOf(acc), listOf(pending), TODAY).awaitsStatement(pending))
+        assertTrue(Ledger(listOf(acc), listOf(pending), TODAY).isPendingOnStatement(pending))
         assertEquals(
             TransactionStatus.ON_STATEMENT,
             Ledger(listOf(acc), listOf(pending), LocalDate(2026, 6, 20)).status(pending),
         )
     }
 
-    @Test
-    fun `GIVEN a later closing day WHEN the current month had closed THEN it goes back to pending`() {
-        val items = listOf(installment("june", 6))
-
-        assertEquals(ClosingDayEffect.BACK_TO_PENDING, closingDayChangeEffect(cardClosing(10), items, 20, TODAY))
-    }
-
-    @Test
-    fun `GIVEN an earlier closing day WHEN the current month was open THEN it becomes paid`() {
-        val items = listOf(installment("june", 6))
-
-        assertEquals(ClosingDayEffect.BECOMES_PAID, closingDayChangeEffect(cardClosing(20), items, 10, TODAY))
-    }
-
-    @Test
-    fun `GIVEN a closing day change that moves nothing WHEN asking the effect THEN there is none`() {
-        val june = listOf(installment("june", 6))
-        val otherMonths = listOf(installment("may", 5), installment("july", 7))
-        val byHand = listOf(installment("paid", 6, settled = true), installment("off", 6, autoSettle = false))
-
-        assertNull(closingDayChangeEffect(cardClosing(20), june, 20, TODAY))
-        assertNull(closingDayChangeEffect(cardClosing(20), june, 25, TODAY))
-        assertNull(closingDayChangeEffect(cardClosing(null), june, 10, TODAY))
-        assertNull(closingDayChangeEffect(cardClosing(10), otherMonths, 20, TODAY))
-        assertNull(closingDayChangeEffect(cardClosing(10), byHand, 20, TODAY))
-    }
-
     private val card = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
     private val automatic = series().copy(autoSettle = true)
 
     @Test
-    fun `GIVEN an installment taken off the statement WHEN asking the date THEN it is the closing of its month`() {
+    fun `GIVEN an installment taken off the statement WHEN asking if it can go back THEN it can`() {
         val off = installment("june", 6, autoSettle = false)
 
-        assertEquals(LocalDate(2026, 6, 10), offStatementDate(off, automatic, card))
-        assertEquals(LocalDate(2026, 7, 10), offStatementDate(off.copy(onNextStatement = true), automatic, card))
+        assertTrue(isOffStatement(off, automatic, card))
+        assertTrue(isOffStatement(off.copy(onNextStatement = true), automatic, card))
     }
 
     @Test
-    fun `GIVEN no statement valid for the installment WHEN asking the date THEN there is none`() {
+    fun `GIVEN no statement valid for the installment WHEN asking if it can go back THEN it cannot`() {
         val off = installment("june", 6, autoSettle = false)
 
-        assertNull(offStatementDate(installment("march", 3, autoSettle = false), automatic, card))
-        assertNull(offStatementDate(off, automatic, card.copy(statementClosingDay = null)))
-        assertNull(offStatementDate(off, automatic, account()))
-        assertNull(offStatementDate(off, automatic, null))
+        assertFalse(isOffStatement(installment("march", 3, autoSettle = false), automatic, card))
+        assertFalse(isOffStatement(off, automatic, card.copy(statementClosingDay = null)))
+        assertFalse(isOffStatement(off, automatic, account()))
+        assertFalse(isOffStatement(off, automatic, null))
     }
 
     @Test
-    fun `GIVEN an entry that cannot go back to the statement WHEN asking the date THEN there is none`() {
+    fun `GIVEN an entry that cannot go back to the statement WHEN asking THEN it cannot`() {
         val off = installment("june", 6, autoSettle = false)
 
-        assertNull(offStatementDate(off, automatic.copy(autoSettle = false), card))
-        assertNull(offStatementDate(off, null, card))
-        assertNull(offStatementDate(off.copy(settled = true), automatic, card))
-        assertNull(offStatementDate(off.copy(installmentNumber = null), automatic, card))
-        assertNull(offStatementDate(off.copy(installmentNumber = null, seriesId = null), null, card))
-        assertNull(offStatementDate(installment("june", 6), automatic, card))
+        assertFalse(isOffStatement(off, automatic.copy(autoSettle = false), card))
+        assertFalse(isOffStatement(off, null, card))
+        assertFalse(isOffStatement(off.copy(settled = true), automatic, card))
+        assertFalse(isOffStatement(off.copy(installmentNumber = null), automatic, card))
+        assertFalse(isOffStatement(off.copy(installmentNumber = null, seriesId = null), null, card))
+        assertFalse(isOffStatement(installment("june", 6), automatic, card))
     }
 }

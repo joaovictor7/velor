@@ -27,7 +27,7 @@ import app.velor.core.domain.finance.rule.EntryState
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.SeriesImpact
 import app.velor.core.domain.finance.rule.SeriesScope
-import app.velor.core.domain.finance.rule.offStatementDate
+import app.velor.core.domain.finance.rule.isOffStatement
 import app.velor.core.domain.finance.rule.outcomeOf
 import app.velor.core.domain.finance.rule.seriesImpact
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
@@ -281,7 +281,7 @@ internal class TransactionDetailViewModel(
                         val message = if (result.value.onStatement) {
                             TransactionMessage.BackOnStatementPaid
                         } else {
-                            TransactionMessage.BackOnStatementAwaiting
+                            TransactionMessage.BackOnStatementPending
                         }
                         messenger.show(message, undo = { undoSave(result.value.saved) })
                         if (!docked) updateShown(id) { it.copy(closed = true, finished = true) }
@@ -385,11 +385,11 @@ internal class TransactionDetailViewModel(
                             transfer = transfer,
                             paidByHand = owner?.autoSettle == false,
                             outcome = ledger.outcomeOf(tx),
-                            offStatement = offStatementDate(
+                            offStatement = isOffStatement(
                                 tx,
                                 owner,
                                 ledger.accounts.firstOrNull { it.id == tx.accountId },
-                            ) != null,
+                            ),
                             today = ledger.today,
                         )
                     }

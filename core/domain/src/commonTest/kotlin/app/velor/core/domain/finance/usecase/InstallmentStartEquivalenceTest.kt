@@ -11,7 +11,6 @@ import app.velor.core.domain.finance.model.SeriesDraft
 import app.velor.core.domain.finance.model.SeriesKind
 import app.velor.core.domain.finance.model.TransactionStatus
 import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.FirstInstallmentOutcome
 import app.velor.core.domain.finance.rule.Ledger
 import app.velor.core.domain.finance.rule.dateInMonth
 import app.velor.core.domain.finance.rule.planInstallmentStart
@@ -69,7 +68,6 @@ class InstallmentStartEquivalenceTest {
                         closingDay = account.statementClosingDay,
                         today = TODAY,
                         afterClosing = afterClosing,
-                        settled = settled,
                         autoSettle = automatic,
                     )
                     val draft = SeriesDraft(
@@ -93,16 +91,11 @@ class InstallmentStartEquivalenceTest {
                     assertTrue(written.all { it.autoSettle == !start.paidByHand }, label)
                     assertEquals(!start.paidByHand, write.series?.autoSettle, label)
                     assertEquals(
-                        start.outcome == FirstInstallmentOutcome.ON_STATEMENT,
+                        start.paidByStatement,
                         Ledger(listOf(account), written, TODAY).status(first) == TransactionStatus.ON_STATEMENT,
                         label,
                     )
-                    assertEquals(
-                        start.outcome == FirstInstallmentOutcome.PAID ||
-                            start.outcome == FirstInstallmentOutcome.PAID_AHEAD,
-                        first.settled,
-                        label,
-                    )
+                    assertEquals(settled && !start.paidByStatement, first.settled, label)
                     assertTrue(written.drop(1).none { it.settled }, label)
                 }
             }
@@ -117,7 +110,6 @@ class InstallmentStartEquivalenceTest {
             closingDay = 20,
             today = TODAY,
             afterClosing = true,
-            settled = false,
             autoSettle = true,
         )
 
