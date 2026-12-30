@@ -9,15 +9,26 @@ import app.velor.core.domain.finance.model.AlertTarget
 import app.velor.core.domain.finance.model.AlertType
 import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.CategoryFlow
+import app.velor.core.domain.finance.model.FinanceResult
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
+import app.velor.core.domain.finance.usecase.ReturnToStatementUseCase
+import app.velor.core.domain.finance.usecase.ReturnedToStatement
+import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.testing.finance.FakeFinanceClock
+import app.velor.core.testing.finance.FakeFinancialAccountRepository
+import app.velor.core.testing.finance.FakeFinancialTransactionRepository
+import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
@@ -329,5 +340,35 @@ class AlertPlanningTest {
         assertEquals(AlertTarget.Account("a"), ledger.alertTarget(AlertType.STATEMENT_CLOSING, listOf("a")))
         assertEquals(AlertTarget.Accounts, ledger.alertTarget(AlertType.STATEMENT_CLOSING, listOf("a", "b")))
         assertEquals(AlertTarget.Accounts, ledger.alertTarget(AlertType.STATEMENT_CLOSING, listOf("gone")))
+    }
+
+    @Test
+    fun `GIVEN an installment off the statement WHEN returned and undone THEN the overdue warning follows`() = runTest {
+        val card = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 25)
+        val off = transaction(
+            "p",
+            date = LocalDate(2026, 6, 20),
+            seriesId = "s",
+            installmentNumber = 1,
+            autoSettle = false,
+        )
+        val transactions = FakeFinancialTransactionRepository(listOf(off))
+        val clock = FakeFinanceClock(today = TODAY, now = NOW)
+        val returnToStatement = ReturnToStatementUseCase(
+            transactions,
+            FakeFinancialAccountRepository(listOf(card)),
+            FakeTransactionSeriesRepository(listOf(series().copy(autoSettle = true))),
+            clock,
+        )
+        suspend fun warnings() =
+            ledger(listOf(transactions.get("p")!!), listOf(card)).overdue().map { it.id }
+
+        assertEquals(listOf("OVERDUE_PAYMENT:p:2026-06-21"), warnings())
+
+        val returned = assertIs<FinanceResult.Success<ReturnedToStatement>>(returnToStatement("p"))
+        assertEquals(emptyList(), warnings())
+
+        UndoSaveTransactionUseCase(transactions, clock)(returned.value.saved)
+        assertEquals(listOf("OVERDUE_PAYMENT:p:2026-06-21"), warnings())
     }
 }

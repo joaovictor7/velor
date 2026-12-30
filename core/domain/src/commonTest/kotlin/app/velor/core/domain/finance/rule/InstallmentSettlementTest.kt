@@ -6,6 +6,7 @@ import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinancialTransaction
 import app.velor.core.domain.finance.model.TransactionStatus
+import app.velor.core.domain.finance.series
 import app.velor.core.domain.finance.transaction
 import app.velor.core.testing.BaseTest
 import kotlin.test.Test
@@ -176,5 +177,38 @@ class InstallmentSettlementTest : BaseTest() {
         assertNull(closingDayChangeEffect(cardClosing(null), june, 10, TODAY))
         assertNull(closingDayChangeEffect(cardClosing(10), otherMonths, 20, TODAY))
         assertNull(closingDayChangeEffect(cardClosing(10), byHand, 20, TODAY))
+    }
+
+    private val card = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
+    private val automatic = series().copy(autoSettle = true)
+
+    @Test
+    fun `GIVEN an installment taken off the statement WHEN asking the date THEN it is the closing of its month`() {
+        val off = installment("june", 6, autoSettle = false)
+
+        assertEquals(LocalDate(2026, 6, 10), offStatementDate(off, automatic, card))
+        assertEquals(LocalDate(2026, 7, 10), offStatementDate(off.copy(onNextStatement = true), automatic, card))
+    }
+
+    @Test
+    fun `GIVEN no statement valid for the installment WHEN asking the date THEN there is none`() {
+        val off = installment("june", 6, autoSettle = false)
+
+        assertNull(offStatementDate(installment("march", 3, autoSettle = false), automatic, card))
+        assertNull(offStatementDate(off, automatic, card.copy(statementClosingDay = null)))
+        assertNull(offStatementDate(off, automatic, account()))
+        assertNull(offStatementDate(off, automatic, null))
+    }
+
+    @Test
+    fun `GIVEN an entry that cannot go back to the statement WHEN asking the date THEN there is none`() {
+        val off = installment("june", 6, autoSettle = false)
+
+        assertNull(offStatementDate(off, automatic.copy(autoSettle = false), card))
+        assertNull(offStatementDate(off, null, card))
+        assertNull(offStatementDate(off.copy(settled = true), automatic, card))
+        assertNull(offStatementDate(off.copy(installmentNumber = null), automatic, card))
+        assertNull(offStatementDate(off.copy(installmentNumber = null, seriesId = null), null, card))
+        assertNull(offStatementDate(installment("june", 6), automatic, card))
     }
 }

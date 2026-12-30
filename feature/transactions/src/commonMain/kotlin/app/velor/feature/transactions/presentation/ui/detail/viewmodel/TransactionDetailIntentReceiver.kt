@@ -7,6 +7,7 @@ import app.velor.core.ui.interfaces.IntentReceiver
 internal interface TransactionDetailIntentReceiver : IntentReceiver<TransactionDetailIntentReceiver> {
     fun show(id: String, docked: Boolean)
     fun togglePaid()
+    fun returnToStatement()
     fun edit()
     fun openSync()
     fun openTag(tagId: String)

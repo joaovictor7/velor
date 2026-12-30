@@ -796,13 +796,16 @@ body{margin:0}
       <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
         <sc-for list="{{det.info}}" as="i" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="m lgv" role="img" aria-label="{{i.k}}" style="width:32px;height:32px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:{{i.lb}};color:{{i.lf}}"><sc-if value="{{i.ico}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.i}}"/></svg></sc-if>{{i.s}}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><sc-if value="{{i.v}}" hint-placeholder-val="{{ true }}"><span style="font-size:15px;font-weight:500">{{i.v}}</span></sc-if><sc-if value="{{i.tg}}" hint-placeholder-val="{{ false }}"><span style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{i.tags}}" as="g" hint-placeholder-count="2"><button class="b" onClick="{{g.open}}" aria-label="{{g.n}}. Ver relatório da tag" style="max-width:100%;height:40px;padding:0 12px;box-sizing:border-box;border-radius:20px;border:1px solid var(--line);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{g.n}}</button></sc-for></span></sc-if><sc-if value="{{i.mk}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display:flex;gap:{{i.gap}};height:8px"><sc-for list="{{i.marks}}" as="q" hint-placeholder-count="10"><span style="flex:1;border-radius:4px;background:{{q.bg}}"></span></sc-for></span></sc-if></span></div></sc-for>
       </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
       <button class="b bp act" onClick="{{det.prim}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{det.primIc}}"/></svg>{{det.primLabel}}</button>
+      <sc-if value="{{det.foraFat}}" hint-placeholder-val="{{ false }}"><button class="b act" onClick="{{det.volta}}" style="height:48px;border-radius:14px;background:var(--sf2);text-align:center;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg>Voltar para a fatura</button></sc-if>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
         <button class="b act" onClick="{{det.edit}}" style="height:48px;border-radius:14px;background:var(--sf2);text-align:center;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>
         <button class="b act" onClick="{{det.dup}}" style="height:48px;border-radius:14px;background:var(--sf2);text-align:center;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Duplicar</button>
         <button class="b act" onClick="{{det.del}}" style="height:48px;border-radius:14px;border:1px solid var(--line);text-align:center;font-size:14px;font-weight:600;color:var(--exp)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Excluir</button>
       </div>
       <sc-if value="{{det.rec}}" hint-placeholder-val="{{ false }}"><button class="b act" onClick="{{det.stop}}" style="height:48px;border-radius:14px;background:var(--sf2);text-align:center;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3"/></svg> Parar de repetir</button></sc-if>
+      </div>
     </div>
   </div>
 </sc-if>
@@ -1135,6 +1138,9 @@ class Component extends DCLogic {
       avisosDesligados: { screen: 'avisos', avVisto: true, tx: this.comAviso(), perm: false }, avisosPermissao: { screen: 'inicio', perm: false, pede: true },
       ajustesAvisos: { screen: 'avAj' }, avisosHorario: { screen: 'avAj', avHr: true }
     };
+    presets.foraDaFatura = { screen: 'extrato', nu: true, det: 'p1', tx: [this.parcelaSolta()].concat(this.seed()) };
+    presets.voltouFatura = { screen: 'extrato', nu: true, tx: [{ ...this.parcelaSolta(), sai: false, fat: true }].concat(this.seed()), toast: { msg: 'De volta à fatura, já conta como paga', kind: 'volta', id: 'p1' } };
+    presets.voltouAguarda = { screen: 'extrato', tx: [{ ...this.parcelaSolta(), acc: 'in', sai: false, esp: true }].concat(this.seed()), toast: { msg: 'De volta à fatura, conta como paga no fechamento', kind: 'volta', id: 'p1' } };
     presets.faturaAnterior = { screen: 'extrato', tx: this.seedAnt().concat(this.seed()) };
     const st = p.start || 'inicio';
     this.state = Object.assign(base, presets[st] || { screen: st });
@@ -1188,6 +1194,7 @@ class Component extends DCLogic {
     { id: 'a1', ant: true, n: 28, t: 'Fone de ouvido', extra: 'parcela 1/3', cat: 'ou', acc: 'in', v: -129.90, ok: false, esp: true },
     { id: 'a2', ant: true, n: 26, t: 'Presente de aniversário', extra: 'parcela 2/4', cat: 'ou', acc: 'in', v: -87.50, ok: false, esp: true }
   ]; }
+  parcelaSolta() { return { id: 'p1', n: 18, t: 'Cadeira de escritório', extra: 'parcela 3/6', cat: 'ou', acc: 'nu', v: -189.90, ok: false, sai: true }; }
   seed() { return [
     { id: 't1', n: 31, t: 'Aluguel', extra: 'fixa', cat: 'mo', acc: 'in', v: -1650, ok: false },
     { id: 't2', n: 28, t: 'Notebook', extra: 'parcela 4/10', cat: 'ou', acc: 'in', v: -459.90, prox: true },
@@ -1308,7 +1315,7 @@ class Component extends DCLogic {
     { id: 'pp', s: 'PP', n: 'PicPay Benefícios', sn: 'PicPay', t: 'Benefício', v: 813.53, p: 2161.53, w: .15 },
     { id: 'ct', s: 'CT', n: 'Carteira', sn: 'Carteira', t: 'Dinheiro', v: 0, p: 0, w: .01 },
     Object.assign({ id: 'wi', s: 'WI', n: 'Wise', sn: 'Wise', t: 'Conta internacional', v: 0, p: 0, w: .01 }, mc ? { cur: 'USD', v: 1240.5, p: 1195.5 } : {})]
-    .concat(mc ? [{ id: 'no', s: 'NO', n: 'Nomad', sn: 'Nomad', t: 'Conta internacional', v: 860, p: 860, w: .01, cur: 'USD' }, { id: 'n2', s: 'N2', n: 'N26', sn: 'N26', t: 'Conta corrente', v: 320, p: 320, w: .01, cur: 'EUR' }] : []); }
+    .concat(mc ? [{ id: 'no', s: 'NO', n: 'Nomad', sn: 'Nomad', t: 'Conta internacional', v: 860, p: 860, w: .01, cur: 'USD' }, { id: 'n2', s: 'N2', n: 'N26', sn: 'N26', t: 'Conta corrente', v: 320, p: 320, w: .01, cur: 'EUR' }] : []).concat(this.state.nu ? [{ id: 'nu', s: 'NU', n: 'Nubank', sn: 'Nubank', t: 'Conta corrente', v: 2350, p: 2160.1, w: .01, fd: 10 }] : []); }
   icons() { return {
     conta: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', carro: 'M5 12l2-6h10l2 6M4 12h16v6H4zM6.5 18v2M17.5 18v2M7.5 15h.5M16 15h.5',
     carrinho: 'M3 4h2.500l2.500 11h10l2-8H6.500M9 19v.5M17 19v.5', repete: 'M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3',
@@ -1637,7 +1644,9 @@ class Component extends DCLogic {
     const pay = (x) => () => { if (this.stat(x, c).k === 'venc' && !ehParc(x)) set({ pg: x.id, det: null }); else pagar(x, futuro(x) && !ehParc(x)); };
     const podeDesf = (x) => (x.ok || !!x.fat) && x.t !== 'Ajuste de saldo';
     const podePagar = (x) => isPend(x) || ((!!x.prox || !!x.esp) && !x.ok), okCor = { okBg: c.tin, okFg: c.onType };
-    const desf = (x) => () => { updTx(x.id, { ok: false, fat: false }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat } }); };
+    const desf = (x) => () => { updTx(x.id, { ok: false, fat: false, sai: !!x.sai || !!x.fat }); set({ toast: { msg: x.t + ' marcado como pendente', kind: 'unpay', id: x.id, ok: !!x.ok, fat: !!x.fat, sai: !!x.sai } }); };
+    const foraFat = (x) => !!x.sai && !x.ok && !x.fat && !x.man && ehParc(x) && !!accOf(x.acc).fd, fechouFat = (x) => !x.ant && accOf(x.acc).fd <= 18, msgVolta = (fechou) => fechou ? 'De volta à fatura, já conta como paga' : 'De volta à fatura, conta como paga no fechamento';
+    const voltaFat = (x) => () => { const fechou = fechouFat(x); updTx(x.id, { sai: false, fat: fechou, esp: !fechou }); set({ det: null, toast: { msg: msgVolta(fechou), kind: 'volta', id: x.id } }); };
     const isPend = (x) => !x.ok && !x.fat && !x.prox && !x.esp;
 
     const row = (x) => { const k = catOf(x.cat), a = accOf(x.acc), st = this.stat(x, c), pend = isPend(x); return Object.assign({ ic: this.icoOf(k), t: x.t, catN: k.n, quando: x.ant ? x.n + ' ' + (x.am || 'nov') : '', cat: x.ant ? x.n + ' ' + (x.am || 'nov') + (a.lg ? '' : ' · ' + a.sn) : a.lg ? k.n : k.n + ' · ' + a.sn, acc: a.sn, lg: a.lg, lb: a.lb,
@@ -1663,7 +1672,7 @@ class Component extends DCLogic {
     const match = (x) => !ql2 || x.t.toLowerCase().includes(ql2) || f(x.v).includes(ql2) || f(x.v).replace(/\./g, '').includes(ql2);
     const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     const naConta = s.screen === 'conta', naAna = s.screen === 'analises' || s.screen === 'catDet', resolver = s.filter === 'pend' && !naConta && !naAna, mi = resolver ? 11 : (naConta ? s.ctM : naAna ? s.anaM : s.mes) ?? 11, my = resolver ? 2026 : (naConta ? s.ctA : naAna ? s.anaA : s.mesA) ?? 2026, emDez = mi === 11 && my === 2026, pY = s.mpY ?? my;
-    const vizDe = (x) => (s.viz && x.id in s.viz ? { ...x, ok: s.viz[x.id], fat: false } : x), troca = (x) => () => set({ viz: { ...(s.viz || {}), [x.id]: !(x.ok || x.fat) } });
+    const vizDe = (x) => (s.viz && x.id in s.viz ? { ...x, ok: s.viz[x.id], fat: false, sai: !!x.fat && !s.viz[x.id] } : x), troca = (x) => () => set({ viz: { ...(s.viz || {}), [x.id]: !(x.ok || x.fat) } });
     const viz = emDez ? [] : this.vizinhos(mi, my).map(vizDe).concat(my === 2027 && mi === 0 ? tx.filter((x) => x.prox).map((x) => ({ ...x, prox: false, esp: !x.man, ant: true, am: 'dez' })) : []);
     const vizRow = (x) => (x.ant ? row(x) : { ...row({ ...x, n: x.n + 100 }), open: () => { if (mi === 10 && ehParc(x)) set({ det: x.id }); }, pay: troca(x), unpay: troca(x) });
     const vk = my * 12 + mi, vT = (k) => MES[((k % 12) + 12) % 12], ar = (s.arr && s.arr[s.screen]) || 0;
@@ -1965,7 +1974,7 @@ class Component extends DCLogic {
       if (s.tipo === 'transf') { set({ screen: back, toast: { msg: 'Transferência salva', kind: 'info', tp: 'ok' }, cents: '', cents2: '', kpTo: false }); return; }
       const sign = s.tipo === 'entrada' ? 1 : -1;
       if (ser || aj) { const protegida = lote && ser.pg;
-        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc.trim() || x.t, cat: s.cat, fora: s.fora, tags: s.tgs }, protegida ? {} : { n: dataN, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val }, ser && !lote ? { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago, esp: !ser.fx && !x.prox && !x.man && !x.fat && !!accOf(s.acc).fd } : {}) : x)), screen: back, dia: protegida ? ser.dia0 : dataN, editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info', tp: 'ok' } }); return; }
+        set({ tx: s.tx.map((x) => (x.id === s.editId ? Object.assign({}, x, { t: s.desc.trim() || x.t, cat: s.cat, fora: s.fora, tags: s.tgs }, protegida ? {} : { n: dataN, acc: s.acc, v: (x.v < 0 ? -1 : 1) * val }, ser && !lote ? { fat: ser.fat ? s.pago : !!x.fat, ok: !ser.fat && s.pago, sai: !!x.sai || (!!x.fat && !s.pago), esp: !ser.fx && !x.prox && !x.man && !x.fat && !x.sai && !!accOf(s.acc).fd } : {}) : x)), screen: back, dia: protegida ? ser.dia0 : dataN, editId: null, toast: { msg: lote ? 'Lançamentos salvos' : 'Lançamento salvo', kind: 'info', tp: 'ok' } }); return; }
       const nt = { n: dataN, t: s.desc.trim() || catOf(s.cat).n, cat: s.cat, acc: s.acc, v: Math.round(sign * (perParc + (sobra ? .01 : 0)) * 100) / 100,
         ok: adiant ? pgOn : !fechou && dataN <= 18 && s.pago, fat: fechou, esp: segue && !fechou, prox: parcJan, man, fora: s.fora, tags: s.tgs,
         extra: isParc ? 'parcela 1/' + s.parc : s.rep === 'mes' ? 'fixa' + (s.freq > 1 ? ':' + s.freq : '') : '' };
@@ -1989,9 +1998,10 @@ class Component extends DCLogic {
         rep: 'nao', freq: 1, opc: false, man: false, fora: !!dx.fora, tgs: tagsOf(dx).map((g) => g.id), kp: false, editId: keepId ? dx.id : null, ser: keepId && dx.extra ? Object.assign(serDe(dx), { a: 'so' }) : null });
       det = { noUp, goSync: () => set({ det: null, screen: 'sync' }),
         st: st.t, sIc: st.i, sBg: st.bg, sFg: st.col, primIc: this.stIcons()[dx.fat ? 'fatura' : dx.ok ? 'hora' : 'ok'], ic: r.ic, t: dx.t, cat: catOf(dx.cat).n, amt: r.amt, col: r.col, info,
-        nota: dx.fat ? 'Na fatura, já conta como paga' : (dx.esp || dx.prox) && !dx.ok && !dx.man ? 'Na fatura, conta como paga em ' + pad(accOf(dx.acc).fd) + (dx.prox ? '/01' : '/12') : '',
+        nota: dx.fat ? 'Na fatura, já conta como paga' : (dx.esp || dx.prox) && !dx.ok && !dx.man ? 'Na fatura, conta como paga em ' + pad(accOf(dx.acc).fd) + (dx.prox ? '/01' : '/12') : foraFat(dx) ? 'Fora da fatura, você marca como paga' : '',
+        foraFat: foraFat(dx), volta: dv ? () => { const { [dv.id]: _, ...resto } = s.viz; set({ viz: resto, det: null, toast: { msg: msgVolta(true), kind: 'volta', viz: dv.id } }); } : voltaFat(dx),
         primLabel: dx.fat ? 'Tirar da fatura' : dx.ok ? 'Marcar como pendente' : dx.v > 0 ? 'Marcar como recebido' : 'Marcar como pago',
-        prim: () => { if (dv) { set({ viz: { ...(s.viz || {}), [dv.id]: !(dv.ok || dv.fat) }, det: null, toast: { msg: dv.fat ? 'Parcela fora da fatura' : dv.ok ? 'Marcado como pendente' : dv.t + ' marcado como pago', kind: 'info', tp: 'ok' } }); return; } if (!dx.ok && !dx.fat) return pay(dx)(); updTx(dx.id, { fat: false, ok: false }); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : 'Marcado como pendente', kind: 'info', tp: 'ok' } }); },
+        prim: () => { if (dv) { set({ viz: { ...(s.viz || {}), [dv.id]: !(dv.ok || dv.fat) }, det: null, toast: { msg: dv.fat ? 'Parcela fora da fatura' : dv.ok ? 'Marcado como pendente' : dv.t + ' marcado como pago', kind: 'info', tp: 'ok' } }); return; } if (!dx.ok && !dx.fat) return pay(dx)(); desf(dx)(); set({ det: null, toast: { msg: dx.fat ? 'Parcela fora da fatura' : 'Marcado como pendente', kind: 'unpay', id: dx.id, ok: !!dx.ok, fat: !!dx.fat, sai: !!dx.sai } }); },
         edit: () => editLike(true), dup: () => editLike(false),
         rec: !!dx.extra && !ehParc(dx), stop: () => set({ det: null, toast: { msg: 'Perguntaria se para esta ou esta e as próximas', kind: 'info' } }),
         del: () => set({ tx: s.tx.filter((x) => x.id !== dx.id), det: null, toast: { msg: 'Lançamento excluído', kind: 'del', tx: dx } }) };
@@ -2001,7 +2011,8 @@ class Component extends DCLogic {
       if (t.kind === 'add') set({ tx: s.tx.filter((x) => x.id !== t.id), toast: null });
       else if (t.kind === 'del') set({ tx: [t.tx].concat(s.tx), toast: null });
       else if (t.kind === 'tag') set({ tags: s.tags.concat(t.tag), toast: null });
-      else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat }); set({ toast: null }); }
+      else if (t.kind === 'unpay') { updTx(t.id, { ok: t.ok, fat: t.fat, sai: !!t.sai }); set({ toast: null }); }
+      else if (t.kind === 'volta') { if (t.viz) set({ viz: { ...(s.viz || {}), [t.viz]: false }, toast: null }); else { updTx(t.id, { fat: false, esp: false, sai: true }); set({ toast: null }); } }
       else if (t.kind === 'pay') { updTx(t.id, { ok: false, n: t.n }); set({ toast: null }); }
       else if (t.kind === 'adj') set({ tx: s.tx.filter((x) => x.id !== t.id), accAdj: t.prevAdj, toast: null }); };
     const confirmAdj = () => {

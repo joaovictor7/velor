@@ -255,6 +255,15 @@ de layout são feitas aqui e depois levadas ao canvas.
   fechamento, o cartão passa à cor de destaque, com "na fatura" e o check cheio, e a linha diz "Na fatura, já conta como
   paga". O texto e o círculo mudam junto com a cor; o leitor de tela ouve "aguarda a fatura, a pagar". Parcela
   em conta sem fatura, paga à mão ou com pagamento manual, repetição e lançamento avulso não mudam.
+- **Parcela fora da fatura:** em conta com fatura, a parcela que a pessoa tirou da fatura fica pendente até ser marcada como
+  paga. O detalhe diz isso no lugar da linha da fatura, "Fora da fatura, você marca como paga", e mostra "Voltar para a
+  fatura" logo abaixo de "Marcar como pago", que continua sendo o botão principal: são as duas formas de resolver a parcela.
+  O botão usa o fundo neutro de Editar e o ícone de fatura. Não pede confirmação: a mensagem diz o que aconteceu, com
+  Desfazer. Com a fatura já fechada, "De volta à fatura, já conta como paga"; ainda aberta, "De volta à fatura, conta como
+  paga no fechamento". No celular o detalhe fecha, como nas outras ações. Ele só continua aberto, já com a nova
+  situação, quando está no painel encaixado do Extrato; aberto por outra tela em janela larga, é folha lateral e também
+  fecha. A compra criada com pagamento manual não tem a linha nem o botão: ela nunca esteve na fatura, e o detalhe já
+  diz "pagamento manual". As listas não mudam.
 - No Extrato, tocar no check de um item pago o devolve para pendente, com Desfazer. Ajuste de saldo não mostra check.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
@@ -282,10 +291,10 @@ de layout são feitas aqui e depois levadas ao canvas.
   visível, só para o leitor de tela. O resumo da compra fecha a tela, sem linha embaixo. Quando há o check de pagamento,
   não há texto dizendo que a data futura fica pendente: o check vazio já diz. Ao trocar para uma conta com fatura, uma linha
   embaixo do total da compra diz quantas parcelas pendentes entram nela: "saem de A resolver e contam como pagas a partir
-  do fechamento", ou só "contam como pagas" quando a fatura já fechou. Se a
-  parcela já aguardava uma fatura e vai para uma conta cuja fatura já fechou, a linha diz "2 parcelas entram na fatura de
-  Nubank e já contam como pagas"; não aparece na parcela marcada como paga à mão ou tirada da fatura. Contam só as parcelas
-  cuja fatura é até o mês atual. O exemplo tem uma parcela e usa o singular.
+  do fechamento", ou só "contam como pagas" quando a fatura já fechou. Se a parcela já aguardava uma fatura e vai para
+  uma conta cuja fatura já fechou, a linha diz "2 parcelas entram na fatura de Nubank e já contam como pagas"; não
+  aparece na parcela marcada como paga à mão ou tirada da fatura. Contam só as parcelas cuja fatura é até o mês atual. O
+  exemplo tem uma parcela e usa o singular.
 - Parcelas seguem a mesma ideia: "−" e "+" ao lado de "10×"; tocar no número abre a lista inteira.
 - Conta, De e Para continuam na folha, porque podem ser muitas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o

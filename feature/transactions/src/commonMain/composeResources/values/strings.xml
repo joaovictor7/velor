@@ -89,6 +89,8 @@
     <string name="ledger_error_text">Try again in a moment.</string>
     <string name="detail_title">Transaction</string>
     <string name="detail_see_sync">See sync</string>
+    <string name="detail_off_statement_note">Off the statement, you mark it as paid</string>
+    <string name="detail_return_to_statement">Put back on the statement</string>
     <string name="detail_on_statement_note">On the statement, already counted as paid</string>
     <string name="detail_awaits_statement_note">On the statement, counts as paid on %1$s</string>
     <string name="detail_not_found">Transaction not found</string>
@@ -166,6 +168,8 @@
     <string name="tx_message_installments_saved">Installments saved</string>
     <string name="tx_message_monthly_saved">Monthly entry saved</string>
     <string name="tx_message_yearly_saved">Yearly entry saved</string>
+    <string name="tx_message_back_on_statement_paid">Back on the statement, already counted as paid</string>
+    <string name="tx_message_back_on_statement_awaiting">Back on the statement, counts as paid on the closing day</string>
     <string name="tx_message_off_statement">Installment taken off the statement</string>
     <string name="detail_take_off_statement">Take off the statement</string>
     <string name="series_sheet_delete_title">Delete from the series</string>

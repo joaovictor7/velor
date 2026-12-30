@@ -1,27 +1,27 @@
 package app.velor.feature.transactions.presentation.ui.detail.viewmodel
 
-import kotlinx.coroutines.flow.toList
-import app.velor.core.router.navkey.tags.TagReportNavKey
-import app.velor.core.domain.finance.model.Tag
-import app.velor.core.domain.finance.usecase.OverduePayment
 import app.velor.core.analytic.sender.AnalyticSender
+import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.domain.finance.model.SeriesKind
-import app.velor.core.domain.finance.repository.FinancialTransactionRepository
-import kotlinx.coroutines.CompletableDeferred
-import kotlin.time.Instant
+import app.velor.core.domain.finance.model.Tag
 import app.velor.core.domain.finance.model.TransactionSeries
+import app.velor.core.domain.finance.model.TransactionType
+import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.rule.SeriesScope
+import app.velor.core.domain.finance.rule.SeriesWrite
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
-import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
-import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
-import app.velor.feature.transactions.presentation.ui.series.SeriesAction
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.YearMonth
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.OverduePayment
+import app.velor.core.domain.finance.usecase.ReturnToStatementUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
+import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
+import app.velor.core.domain.finance.usecase.UndoSeriesChangeUseCase
+import app.velor.core.router.enums.NavigationMode
+import app.velor.core.router.navkey.settings.SyncNavKey
+import app.velor.core.router.navkey.tags.TagReportNavKey
+import app.velor.core.router.navkey.transactions.TransactionEditNavKey
 import app.velor.core.testing.BaseTest
 import app.velor.core.testing.finance.FakeCategoryRepository
 import app.velor.core.testing.finance.FakeFinanceClock
@@ -29,6 +29,7 @@ import app.velor.core.testing.finance.FakeFinancialAccountRepository
 import app.velor.core.testing.finance.FakeFinancialTransactionRepository
 import app.velor.core.testing.finance.FakeInstitutionRepository
 import app.velor.core.testing.finance.FakeLedgerReadingRepository
+import app.velor.core.testing.finance.FakeTagRepository
 import app.velor.core.testing.finance.FakeTransactionSeriesRepository
 import app.velor.core.testing.finance.SequentialIdGenerator
 import app.velor.core.testing.messaging.RecordingMessenger
@@ -40,27 +41,27 @@ import app.velor.feature.transactions.presentation.message.TransactionMessage
 import app.velor.feature.transactions.presentation.testAccount
 import app.velor.feature.transactions.presentation.testCategory
 import app.velor.feature.transactions.presentation.testTransaction
+import app.velor.feature.transactions.presentation.ui.series.SeriesAction
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.launch
-import app.velor.core.domain.finance.model.TransactionType
-import app.velor.core.domain.finance.rule.SeriesWrite
-import app.velor.core.router.enums.NavigationMode
-import app.velor.core.router.navkey.settings.SyncNavKey
-import app.velor.core.router.navkey.transactions.TransactionEditNavKey
-import kotlinx.datetime.LocalDate
-import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
-import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
-import app.velor.core.testing.finance.FakeTagRepository
 
 class TransactionDetailViewModelTest : BaseTest() {
 
@@ -106,6 +107,7 @@ class TransactionDetailViewModelTest : BaseTest() {
         observeTags = ObserveTagsUseCase(tags),
         transactions = repository,
         setSettled = SetTransactionSettledUseCase(transactions, accounts, seriesRepository, clock),
+        putBackOnStatement = ReturnToStatementUseCase(transactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),

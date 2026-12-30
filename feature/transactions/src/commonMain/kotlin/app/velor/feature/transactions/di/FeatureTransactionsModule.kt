@@ -79,6 +79,7 @@ val featureTransactionsModule = module {
             observeTags = get(),
             transactions = get(),
             setSettled = get(),
+            putBackOnStatement = get(),
             undoSave = get(),
             deleteSeries = get(),
             stopSeries = get(),

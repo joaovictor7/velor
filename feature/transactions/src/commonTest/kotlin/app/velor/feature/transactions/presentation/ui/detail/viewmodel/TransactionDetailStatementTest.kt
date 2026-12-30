@@ -10,6 +10,8 @@ import app.velor.core.domain.finance.repository.FinancialTransactionRepository
 import app.velor.core.domain.finance.usecase.CreateSeriesUseCase
 import app.velor.core.domain.finance.usecase.DeleteSeriesOccurrenceUseCase
 import app.velor.core.domain.finance.usecase.ObserveLedgerUseCase
+import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import app.velor.core.domain.finance.usecase.ReturnToStatementUseCase
 import app.velor.core.domain.finance.usecase.SetTransactionSettledUseCase
 import app.velor.core.domain.finance.usecase.StopSeriesRepeatingUseCase
 import app.velor.core.domain.finance.usecase.UndoSaveTransactionUseCase
@@ -34,16 +36,15 @@ import app.velor.feature.transactions.presentation.testAccount
 import app.velor.feature.transactions.presentation.testCategory
 import dev.mokkery.MockMode
 import dev.mokkery.mock
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import app.velor.core.domain.finance.usecase.ObserveTagsUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class TransactionDetailStatementTest : BaseTest() {
 
@@ -110,6 +111,7 @@ class TransactionDetailStatementTest : BaseTest() {
         observeTags = ObserveTagsUseCase(FakeTagRepository()),
         transactions = transactions,
         setSettled = SetTransactionSettledUseCase(settledTransactions, accounts, seriesRepository, clock),
+        putBackOnStatement = ReturnToStatementUseCase(settledTransactions, accounts, seriesRepository, clock),
         undoSave = UndoSaveTransactionUseCase(transactions, clock),
         deleteSeries = DeleteSeriesOccurrenceUseCase(seriesRepository, transactions, accounts, clock),
         stopSeries = StopSeriesRepeatingUseCase(seriesRepository, transactions, accounts, clock),
@@ -425,5 +427,107 @@ class TransactionDetailStatementTest : BaseTest() {
         assertTrue(transactions.get(id)!!.settled)
         assertEquals(2, messenger.shown.size)
         assertTrue(reopened.uiState.value.locked)
+    }
+
+    private suspend fun offStatementInstallment(today: LocalDate): String {
+        clock.today = today
+        purchase(date = LocalDate(2026, 6, 10))
+        return installmentId(1).also { takeOffStatement(it) }
+    }
+
+    @Test
+    fun `GIVEN a closed statement WHEN going back to it THEN the message says paid and the screen closes`() = runTest {
+        val id = offStatementInstallment(LocalDate(2026, 6, 25))
+        val viewModel = viewModel(id)
+        assertTrue(viewModel.uiState.value.offStatement)
+
+        viewModel.returnToStatement()
+
+        assertEquals(TransactionMessage.BackOnStatementPaid, messenger.shown.single().message)
+        assertTrue(transactions.get(id)!!.autoSettle)
+        assertFalse(transactions.get(id)!!.settled)
+        assertTrue(viewModel.uiState.value.closed)
+        assertTrue(viewModel.uiState.value.finished)
+    }
+
+    @Test
+    fun `GIVEN an open statement WHEN going back and undoing THEN it awaits and then leaves the statement again`() =
+        runTest {
+            val id = offStatementInstallment(LocalDate(2026, 6, 15))
+
+            viewModel(id).returnToStatement()
+
+            assertEquals(TransactionMessage.BackOnStatementAwaiting, messenger.shown.single().message)
+            messenger.shown.single().undo!!.invoke()
+
+            assertFalse(transactions.get(id)!!.autoSettle)
+            assertFalse(transactions.get(id)!!.settled)
+            assertTrue(viewModel(id).uiState.value.offStatement)
+        }
+
+    @Test
+    fun `GIVEN a docked detail WHEN going back to the statement THEN it stays open and updates the note`() = runTest {
+        val id = offStatementInstallment(LocalDate(2026, 6, 15))
+        val viewModel = viewModel(id)
+        viewModel.show(id, docked = true)
+
+        viewModel.returnToStatement()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.closed)
+        assertFalse(state.finished)
+        assertFalse(state.locked)
+        assertFalse(state.offStatement)
+        assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+    }
+
+    @Test
+    fun `GIVEN a return being written WHEN tapping again THEN it is written only once`() = runTest {
+        val id = offStatementInstallment(LocalDate(2026, 6, 15))
+        val gated = GatedTransactions(transactions)
+        val viewModel = viewModel(id, gated)
+
+        viewModel.returnToStatement()
+        viewModel.returnToStatement()
+
+        assertTrue(viewModel.uiState.value.locked)
+        gated.gate.complete(Unit)
+
+        assertEquals(1, gated.writes)
+        assertEquals(1, messenger.shown.size)
+    }
+
+    @Test
+    fun `GIVEN a return that fails WHEN tapping again THEN the screen is free and the return goes through`() = runTest {
+        val id = offStatementInstallment(LocalDate(2026, 6, 15))
+        val gated = GatedTransactions(transactions)
+        val viewModel = viewModel(id, gated)
+
+        viewModel.returnToStatement()
+        gated.gate.completeExceptionally(IllegalStateException("boom"))
+
+        assertEquals(TransactionMessage.Failed, messenger.shown.single().message)
+        assertFalse(viewModel.uiState.value.locked)
+        assertTrue(viewModel.uiState.value.offStatement)
+        assertFalse(transactions.get(id)!!.autoSettle)
+
+        gated.gate = CompletableDeferred(Unit)
+        viewModel.returnToStatement()
+
+        assertTrue(transactions.get(id)!!.autoSettle)
+    }
+
+    @Test
+    fun `GIVEN a purchase paid by hand WHEN opening THEN going back to the statement is not offered`() = runTest {
+        purchase(date = LocalDate(2026, 6, 10), automatic = false)
+        val id = installmentId(1)
+        takeOffStatement(id)
+        val viewModel = viewModel(id)
+
+        assertFalse(viewModel.uiState.value.offStatement)
+        viewModel.returnToStatement()
+
+        assertTrue(messenger.shown.isEmpty())
+        assertFalse(transactions.get(id)!!.autoSettle)
     }
 }

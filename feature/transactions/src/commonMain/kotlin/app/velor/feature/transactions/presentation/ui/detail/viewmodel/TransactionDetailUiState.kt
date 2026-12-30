@@ -24,6 +24,7 @@ internal data class TransactionDetailUiState(
     val transfer: TransferAmounts? = null,
     val paidByHand: Boolean = false,
     val outcome: EntryOutcome? = null,
+    val offStatement: Boolean = false,
     val today: LocalDate? = null,
     val overduePayment: LedgerEntry? = null,
     val sheet: SeriesAction? = null,

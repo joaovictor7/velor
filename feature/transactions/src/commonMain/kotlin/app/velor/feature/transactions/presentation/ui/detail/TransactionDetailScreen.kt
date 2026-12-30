@@ -81,6 +81,8 @@ import app.velor.feature.transactions.resources.detail_mark_pending
 import app.velor.feature.transactions.resources.detail_mark_received
 import app.velor.feature.transactions.resources.detail_not_found
 import app.velor.feature.transactions.resources.detail_awaits_statement_note
+import app.velor.feature.transactions.resources.detail_off_statement_note
+import app.velor.feature.transactions.resources.detail_return_to_statement
 import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
@@ -183,6 +185,7 @@ internal fun TransactionDetailScreen(
                     canStop = uiState.impact?.canStop == true,
                     outcome = uiState.outcome,
                     paidByHand = uiState.paidByHand,
+                    offStatement = uiState.offStatement,
                     busy = uiState.busy,
                     onExecuteIntent = onExecuteIntent,
                 )
@@ -279,6 +282,7 @@ private fun DetailContent(
     canStop: Boolean,
     outcome: EntryOutcome?,
     paidByHand: Boolean,
+    offStatement: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
@@ -322,6 +326,7 @@ private fun DetailContent(
                 entry.status == LedgerEntryStatus.OnInvoice -> stringResource(Res.string.detail_on_statement_note)
                 awaitedDate != null ->
                     stringResource(Res.string.detail_awaits_statement_note, dayMonthText(awaitedDate))
+                offStatement -> stringResource(Res.string.detail_off_statement_note)
                 else -> null
             }
             if (statementNote != null) {
@@ -396,6 +401,7 @@ private fun DetailContent(
             canChangeSeries = canChangeSeries,
             canStop = canStop,
             outcome = outcome,
+            offStatement = offStatement,
             busy = busy,
             onExecuteIntent = onExecuteIntent,
         )
@@ -466,6 +472,7 @@ private fun Actions(
     canChangeSeries: Boolean,
     canStop: Boolean,
     outcome: EntryOutcome?,
+    offStatement: Boolean,
     busy: Boolean,
     onExecuteIntent: (Intent<TransactionDetailIntentReceiver>) -> Unit,
 ) {
@@ -492,6 +499,16 @@ private fun Actions(
                 },
                 enabled = !busy,
                 onClick = { onExecuteIntent(TransactionDetailIntent.TogglePaid) },
+            )
+        }
+        if (offStatement) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.detail_return_to_statement),
+                variant = ButtonVariant.Tonal,
+                icon = DesignSystemRes.drawable.ic_invoice,
+                enabled = !busy,
+                onClick = { onExecuteIntent(TransactionDetailIntent.ReturnToStatement) },
             )
         }
         val inSeries = entry.seriesId != null
