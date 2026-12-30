@@ -2087,7 +2087,7 @@ class Component extends DCLogic {
       de: side(accOf(s.acc), -1), para: side(accOf(s.to), 1), tipoIc: tIcons[s.tipo],
       showOpts: !aj,
       pagoOn: pgOn ? 'true' : 'false', 
-      optLabel: sit && (sit.fat || sit.aut) ? 'Na fatura' : sit && sit.sai && ser.mao && !pgOn ? 'Fora da fatura' : isParc ? 'Paguei a 1ª' : showRepL && s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
+      optLabel: sit && (sit.fat || sit.aut) ? 'Na fatura' : isParc ? 'Paguei a 1ª' : showRepL && s.rep === 'mes' ? (s.tipo === 'entrada' ? 'Recebi o 1º' : 'Paguei o 1º') : s.tipo === 'entrada' ? 'Já recebi' : s.tipo === 'saida' ? 'Já paguei' : 'Já transferi',
       repLabel: isParc ? s.parc + '×' + (val ? ' de ' + sy(acCur) + f(perParc) : '') : s.rep === 'mes' ? this.freqN(s.freq) : 'Não repete',
       podeFora: s.tipo !== 'transf' && !aj, foraOn: s.fora ? 'true' : 'false', foOn: !!s.fora, foBg: s.fora ? c.inc : 'transparent', foBd: s.fora ? 'none' : '1.5px solid ' + c.mut, opcOn: s.screen === 'lancar' && s.opc, openOpc: () => set({ opc: true }), closeOpc: () => set({ opc: false }),
       temAno: val > 0 && s.freq < 12, porAno: sy(acCur) + f(val * 12 / s.freq) + ' por ano', pgFatura: liqP,
