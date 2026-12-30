@@ -1,6 +1,7 @@
 package app.velor.core.network.plugin
 
 import app.velor.contract.ApiHeaders
+import app.velor.contract.ApiRoutes
 import app.velor.contract.auth.ClientPlatform
 import app.velor.contract.error.ApiErrorCode
 import app.velor.contract.error.apiErrorCode
@@ -9,6 +10,7 @@ import app.velor.core.domain.provider.AuthTokenProvider
 import app.velor.core.domain.repository.BffEndpointRepository
 import app.velor.core.domain.session.SessionEvent
 import app.velor.core.domain.session.SessionEvents
+import app.velor.core.network.bffSyncBaseUrl
 import app.velor.core.network.configureBffPlatformRequest
 import app.velor.core.network.extension.readErrorResponse
 import app.velor.core.network.model.ApiError
@@ -34,6 +36,7 @@ internal class BffPluginConfig {
     var appCheckTimeout: Duration = 5.seconds
     var tokenProvider: AuthTokenProvider? = null
     var sessionEvents: SessionEvents? = null
+    var syncBaseUrl: String = bffSyncBaseUrl
 }
 
 internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
@@ -43,9 +46,11 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
     val appCheckTimeout = pluginConfig.appCheckTimeout
     val tokenProvider = pluginConfig.tokenProvider
     val sessionEvents = pluginConfig.sessionEvents
+    val syncBaseUrl = pluginConfig.syncBaseUrl
 
     onRequest { request, _ ->
-        val baseUrl = endpointRepository.getBaseUrl()
+        val direct = syncBaseUrl.isNotBlank() && request.url.build().encodedPath in syncRoutes
+        val baseUrl = if (direct) syncBaseUrl else endpointRepository.getBaseUrl()
         if (baseUrl.isBlank()) throw ApiError.EndpointNotConfigured()
         val base = Url(baseUrl)
         request.url {
@@ -57,7 +62,7 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
             request.headers[ApiHeaders.REQUEST_ID] = Uuid.random().toString()
         }
         request.headers[ApiHeaders.CLIENT] = clientPlatform.headerValue
-        request.configureBffPlatformRequest()
+        if (!direct) request.configureBffPlatformRequest()
         appCheckTokenProvider.tokenOrNull(forceRefresh = false, appCheckTimeout)?.let { request.setAppCheck(it) }
         tokenProvider?.getIdToken(forceRefresh = false)?.let { request.setBearer(it) }
     }
@@ -107,6 +112,8 @@ internal val BffPlugin = createClientPlugin("VelorBff", ::BffPluginConfig) {
 }
 
 private const val BEARER_PREFIX = "Bearer "
+
+private val syncRoutes = setOf(ApiRoutes.SYNC_PUSH, ApiRoutes.SYNC_PULL)
 
 private val sessionInvalidCodes = setOf(ApiErrorCode.UNAUTHENTICATED, ApiErrorCode.TOKEN_EXPIRED)
 

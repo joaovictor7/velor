@@ -24,6 +24,9 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
     abstract val productionBffUrl: Property<String>
 
     @get:Input
+    abstract val productionBffSyncUrl: Property<String>
+
+    @get:Input
     @get:Optional
     abstract val developGoogleWebClientId: Property<String>
 
@@ -176,6 +179,8 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
         val developSiteKey = developRecaptchaSiteKey.orNull.asNullableKotlinLiteral()
         val productionSiteKey = productionRecaptchaSiteKey.orNull.asNullableKotlinLiteral()
         val wasmJsDirectory = wasmJsOutputDirectory.get().asFile
+        val isWebProduction = webEnvironment.get() == Flavor.PRODUCTION.toString()
+        val bffSyncUrl = if (isWebProduction) productionBffSyncUrl.get() else ""
         write(
             wasmJsDirectory,
             "WebBuildConfig",
@@ -185,6 +190,7 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             |    const val VERSION_CODE = ${webVersionCode.get()}
             |    const val ENVIRONMENT = ${webEnvironment.get().asKotlinLiteral()}
             |    const val IS_DEBUG = ${webDebuggable.get()}
+            |    const val BFF_SYNC_URL = ${bffSyncUrl.asKotlinLiteral()}
             |}
             """.trimMargin(),
             clean = true,
@@ -230,9 +236,15 @@ internal abstract class GenerateEnvironmentConfigTask : DefaultTask() {
             "velor.firebase.web.measurementId.prod" to firebaseMeasurementId,
             "velor.appcheck.recaptchaSiteKey.prod" to productionRecaptchaSiteKey,
         ).filterNot { (_, value) -> value.isPresent }.map { (name, _) -> name } +
-            listOfNotNull("velor.bff.prodUrl".takeIf { productionBffUrl.get().isEmpty() })
+            listOfNotNull(
+                "velor.bff.prodUrl".takeIf { productionBffUrl.get().isEmpty() },
+                "velor.bff.prodSyncUrl".takeIf { productionBffSyncUrl.get().isEmpty() },
+            )
         if (missing.isNotEmpty()) {
             throw GradleException("Web production build is missing: ${missing.joinToString()}")
+        }
+        if (!productionBffSyncUrl.get().startsWith("https://")) {
+            throw GradleException("Web production build requires an https velor.bff.prodSyncUrl")
         }
         val mixed = firebaseProjectId.get() != AppConfig.FIREBASE_PRODUCTION_PROJECT_ID ||
             firebaseApiKey.get() == developFirebaseApiKey.orNull ||

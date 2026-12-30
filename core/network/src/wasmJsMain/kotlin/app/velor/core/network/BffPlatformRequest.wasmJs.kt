@@ -1,10 +1,12 @@
 package app.velor.core.network
 
+import app.velor.core.domain.config.WebBuildConfig
 import io.ktor.client.fetchOptions
 import io.ktor.client.request.HttpRequestBuilder
 import kotlin.js.ExperimentalWasmJsInterop
 
-// The refresh token of the web client is an HttpOnly cookie, so the BFF requests must carry credentials.
+internal actual val bffSyncBaseUrl: String = WebBuildConfig.BFF_SYNC_URL
+
 @OptIn(ExperimentalWasmJsInterop::class)
 internal actual fun HttpRequestBuilder.configureBffPlatformRequest() {
     fetchOptions { credentials = "include".toJsString() }
