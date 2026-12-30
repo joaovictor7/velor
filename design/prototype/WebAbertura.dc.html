@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Web · Abertura</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ab{--bg:#F2F4F7;--mark:#0B2545;--accent:#5FD6AA;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.ab.escuro{--bg:#060B14;--mark:#FFFFFF}
+.ab svg{display:block;flex:none;width:96px;height:128px;fill:none;stroke:var(--mark);stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
+.ab .v{stroke-width:100}
+.ab .barras{stroke-opacity:.24}
+.ab .destaque{stroke:var(--accent);animation:abEspera 1.2s ease-in-out 4s infinite alternate}
+@keyframes abEspera{to{opacity:.24}}
+@media (prefers-reduced-motion:reduce){.ab .destaque{animation:none}}
+</style>
+</helmet>
+<div class="{{classe}}" style="width:{{larg}};height:{{alt}}" role="status" aria-label="Carregando">
+<svg viewBox="308 212 408 544" aria-hidden="true">
+<path class="v" d="M366 268 L512 586 L658 268"></path>
+<path class="barras" d="M328 726V742M374 706V742M420 730V742M466 714V742M558 714V742M604 730V742M650 706V742M696 726V742"></path>
+<path class="destaque" d="M512 636V742"></path>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Identidade"},"w":{"editor":"number","default":1440,"section":"Tamanho"},"h":{"editor":"number","default":900,"section":"Tamanho"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      classe: this.props.dark ? 'ab escuro' : 'ab',
+      larg: (this.props.w ?? 1440) + 'px',
+      alt: (this.props.h ?? 900) + 'px',
+    };
+  }
+}
+</script>
+</body>
+</html>

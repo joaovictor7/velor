@@ -1375,6 +1375,33 @@
       "title": "Lançar · escolher tags",
       "is_interactive": true,
       "page": "web"
+    },
+    "WebAbertura.dc.html": {
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Abertura",
+      "is_interactive": true,
+      "page": "web"
+    },
+    "WebAberturaEscuro.dc.html": {
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Abertura · escuro",
+      "is_interactive": true,
+      "page": "web"
+    },
+    "AberturaWebCelular.dc.html": {
+      "x": 3715,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Abertura · web no celular",
+      "is_interactive": true,
+      "page": "celular"
     }
   },
   "createdOnFiles": {
@@ -1415,7 +1442,7 @@
       "kind": "section",
       "x": -80,
       "y": -80,
-      "w": 3795,
+      "w": 4265,
       "h": 1004,
       "name": "1 · Acesso",
       "page": "celular"
@@ -1496,7 +1523,7 @@
       "kind": "section",
       "x": -80,
       "y": -80,
-      "w": 7680,
+      "w": 10720,
       "h": 1060,
       "name": "1 · Acesso",
       "page": "web"
@@ -1616,6 +1643,8 @@
     "WebCadastro.dc.html",
     "WebCadastroEmail.dc.html",
     "WebTermos.dc.html",
+    "WebAbertura.dc.html",
+    "WebAberturaEscuro.dc.html",
     "WebInicio.dc.html",
     "WebEscuro.dc.html",
     "WebCarregando.dc.html",
@@ -1648,6 +1677,7 @@
     "Termos.dc.html",
     "LoginPequeno.dc.html",
     "LoginWebCelular.dc.html",
+    "AberturaWebCelular.dc.html",
     "InicioVazio.dc.html",
     "App.dc.html",
     "AppEscuro.dc.html",

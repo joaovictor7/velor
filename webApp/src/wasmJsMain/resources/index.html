@@ -37,13 +37,29 @@
             background: #F2F4F7;
         }
 
-        #loading .spinner {
-            width: 32px;
-            height: 32px;
-            border: 3px solid #DCE1E9;
-            border-top-color: #0B2545;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
+        #loading svg {
+            display: block;
+            flex: none;
+            width: 96px;
+            height: 128px;
+            fill: none;
+            stroke: #0B2545;
+            stroke-width: 20;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        #loading .letter {
+            stroke-width: 100;
+        }
+
+        #loading .bars {
+            stroke-opacity: .24;
+        }
+
+        #loading .highlight {
+            stroke: #5FD6AA;
+            animation: waiting 1.2s ease-in-out 4s infinite alternate;
         }
 
         #loading button {
@@ -53,14 +69,14 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            #loading .spinner {
+            #loading .highlight {
                 animation: none;
             }
         }
 
-        @keyframes spin {
+        @keyframes waiting {
             to {
-                transform: rotate(360deg);
+                opacity: .24;
             }
         }
 
@@ -74,9 +90,8 @@
                 background: #060B14;
             }
 
-            #loading .spinner {
-                border-color: #1C2940;
-                border-top-color: #9DB8FF;
+            #loading svg {
+                stroke: #FFFFFF;
             }
         }
     </style>
@@ -86,7 +101,11 @@
 <body>
 <div id="app"></div>
 <div id="loading" role="status" aria-label="Carregando">
-    <div class="spinner"></div>
+    <svg viewBox="308 212 408 544" aria-hidden="true">
+        <path class="letter" d="M366 268 L512 586 L658 268"/>
+        <path class="bars" d="M328 726V742M374 706V742M420 730V742M466 714V742M558 714V742M604 730V742M650 706V742M696 726V742"/>
+        <path class="highlight" d="M512 636V742"/>
+    </svg>
 </div>
 <script src="loading.js"></script>
 </body>
