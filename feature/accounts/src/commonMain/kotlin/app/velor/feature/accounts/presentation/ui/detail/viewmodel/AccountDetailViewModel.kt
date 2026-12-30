@@ -304,11 +304,12 @@ internal class AccountDetailViewModel(
             month = month,
             monthResultCents = ledger.accountMonthSummary(accountId, currentMonth).resultCents,
             monthEntries = monthEntries,
-            installments = installments.takeIf { account?.settleInstallmentsFrom != null && it.isNotEmpty() }?.let {
+            installments = installments.takeIf {
+                account?.settleInstallmentsFrom != null && account.statementClosingDay != null && it.isNotEmpty()
+            }?.let {
                 MonthInstallments(
                     count = it.size,
                     totalCents = -it.sumOf { entry -> entry.amountCents },
-                    onStatement = account?.statementClosingDay != null,
                 )
             },
             groupEntries = group?.transactions.orEmpty()

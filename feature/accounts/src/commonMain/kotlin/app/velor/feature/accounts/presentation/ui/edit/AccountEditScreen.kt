@@ -38,6 +38,7 @@ import app.velor.core.designsystem.resources.ic_account_checking
 import app.velor.core.designsystem.resources.ic_chevron_right
 import app.velor.core.designsystem.resources.ic_house_filled
 import app.velor.core.designsystem.resources.ic_invoice
+import app.velor.core.domain.finance.rule.ClosingDayEffect
 import app.velor.core.domain.finance.rule.suggestedSigla
 import app.velor.core.designsystem.component.field.NameSiglaFields
 import app.velor.core.designsystem.component.form.FormScaffold
@@ -86,6 +87,8 @@ import app.velor.feature.accounts.resources.edit_institution_use_typed
 import app.velor.feature.accounts.resources.edit_kind
 import app.velor.feature.accounts.resources.edit_name_placeholder
 import app.velor.feature.accounts.resources.edit_opening_balance
+import app.velor.feature.accounts.resources.edit_statement_back_to_pending
+import app.velor.feature.accounts.resources.edit_statement_becomes_paid
 import app.velor.feature.accounts.resources.edit_statement_hint_day
 import app.velor.feature.accounts.resources.edit_statement_hint_none
 import app.velor.feature.accounts.resources.edit_statement_title
@@ -252,6 +255,18 @@ private fun EditForm(
         if (uiState.statementTurnsOff) {
             Text(
                 text = stringResource(Res.string.edit_statement_turns_off),
+                variant = TextVariant.BodySmall,
+                color = colors.muted,
+            )
+        }
+        uiState.closingDayEffect?.let { effect ->
+            Text(
+                text = stringResource(
+                    when (effect) {
+                        ClosingDayEffect.BACK_TO_PENDING -> Res.string.edit_statement_back_to_pending
+                        ClosingDayEffect.BECOMES_PAID -> Res.string.edit_statement_becomes_paid
+                    },
+                ),
                 variant = TextVariant.BodySmall,
                 color = colors.muted,
             )

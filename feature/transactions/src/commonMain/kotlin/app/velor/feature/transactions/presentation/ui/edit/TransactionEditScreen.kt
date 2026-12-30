@@ -109,7 +109,9 @@ import app.velor.feature.transactions.resources.tx_error_amount_too_large
 import app.velor.feature.transactions.resources.tx_error_nothing_pending
 import app.velor.feature.transactions.resources.tx_series_title_installment
 import app.velor.feature.transactions.resources.tx_series_title_monthly
+import app.velor.feature.transactions.resources.tx_series_statement_already_paid
 import app.velor.feature.transactions.resources.tx_series_to_statement
+import app.velor.feature.transactions.resources.tx_series_to_statement_awaiting
 import app.velor.feature.transactions.resources.tx_title_edit
 import app.velor.feature.transactions.resources.tx_title_new
 import app.velor.feature.transactions.resources.tx_transfer_needs_two
@@ -483,9 +485,24 @@ private fun EntryBody(
         if (uiState.installmentsCountingAsPaid > 0) {
             Text(
                 text = pluralStringResource(
-                    Res.plurals.tx_series_to_statement,
+                    if (uiState.statementMovesAwait) {
+                        Res.plurals.tx_series_to_statement_awaiting
+                    } else {
+                        Res.plurals.tx_series_to_statement
+                    },
                     uiState.installmentsCountingAsPaid,
                     uiState.installmentsCountingAsPaid,
+                    uiState.account(uiState.shownForm.accountId)?.name.orEmpty(),
+                ),
+                variant = TextVariant.BodySmall,
+            )
+        }
+        if (uiState.statementPaidAfterAwaiting > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.tx_series_statement_already_paid,
+                    uiState.statementPaidAfterAwaiting,
+                    uiState.statementPaidAfterAwaiting,
                     uiState.account(uiState.shownForm.accountId)?.name.orEmpty(),
                 ),
                 variant = TextVariant.BodySmall,

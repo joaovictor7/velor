@@ -35,7 +35,7 @@ class SetTransactionSettledUseCaseTest : BaseTest() {
 
     private val transactions = FakeFinancialTransactionRepository()
     private val clock = FakeFinanceClock(today = TODAY, now = app.velor.core.domain.finance.NOW)
-    private val accounts = FakeFinancialAccountRepository(listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1))))
+    private val accounts = FakeFinancialAccountRepository(listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)))
     private val useCase = SetTransactionSettledUseCase(transactions, accounts, FakeTransactionSeriesRepository(), clock)
     private val undo = UndoSaveTransactionUseCase(transactions, clock)
 

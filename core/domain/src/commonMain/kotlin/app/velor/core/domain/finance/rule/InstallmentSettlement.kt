@@ -20,19 +20,14 @@ fun FinancialAccount.withInstallmentSettlement(today: LocalDate, now: Instant): 
         copy(settleInstallmentsFrom = today.yearMonth.firstDay, updatedAt = now)
     }
 
-/**
- * Turns the option off and marks as paid the installments it had settled, so they do not go back to pending.
- * [transactions] are the account's transactions not deleted.
- */
 fun withoutInstallmentSettlement(
     account: FinancialAccount,
     transactions: List<FinancialTransaction>,
     today: LocalDate,
     now: Instant,
 ): InstallmentSettlementChange {
-    val current = today.yearMonth
     val settled = transactions
-        .filter { it.accountId == account.id && !it.settled && isOnStatement(it, account, current) }
+        .filter { it.accountId == account.id && !it.settled && isOnStatement(it, account, today) }
         .map { it.copy(settled = true, updatedAt = now) }
     val off = account.copy(settleInstallmentsFrom = null, statementClosingDay = null, updatedAt = now)
     return InstallmentSettlementChange(off, settled)
@@ -46,4 +41,25 @@ fun FinancialTransaction.markPending(ledger: Ledger, now: Instant): FinancialTra
     val pending = copy(settled = false, updatedAt = now)
     val wouldBeOnStatement = ledger.status(pending) == TransactionStatus.ON_STATEMENT
     return if (wouldBeOnStatement) pending.copy(autoSettle = false) else pending
+}
+
+enum class ClosingDayEffect { BACK_TO_PENDING, BECOMES_PAID }
+
+fun closingDayChangeEffect(
+    account: FinancialAccount,
+    transactions: List<FinancialTransaction>,
+    closingDay: Int,
+    today: LocalDate,
+): ClosingDayEffect? {
+    if (account.statementClosingDay == null || account.statementClosingDay == closingDay) return null
+    val changed = account.copy(statementClosingDay = closingDay)
+    return transactions.filter { it.accountId == account.id && !it.settled }.firstNotNullOfOrNull {
+        val before = isOnStatement(it, account, today)
+        val after = isOnStatement(it, changed, today)
+        when {
+            before == after -> null
+            before -> ClosingDayEffect.BACK_TO_PENDING
+            else -> ClosingDayEffect.BECOMES_PAID
+        }
+    }
 }

@@ -146,16 +146,11 @@ fun occurrencePaymentAfterEdit(
         ?.value ?: return OccurrencePayment.PENDING
     return when {
         edited.settled -> OccurrencePayment.PAID
-        isOnStatement(edited, account, today.yearMonth) -> OccurrencePayment.ON_STATEMENT
+        isOnStatement(edited, account, today) -> OccurrencePayment.ON_STATEMENT
         else -> OccurrencePayment.PENDING
     }
 }
 
-/**
- * Whether the installment [before] still counts on the next statement once "only this" moves it to [after]: the mark
- * stays while the account is the same; on another account it stays only when that account has a statement valid for
- * the month the installment would count in, and is lost otherwise.
- */
 internal fun nextStatementAfterMove(
     before: FinancialTransaction,
     after: FinancialTransaction,
@@ -163,8 +158,11 @@ internal fun nextStatementAfterMove(
 ): Boolean {
     if (!before.onNextStatement) return false
     if (before.accountId == after.accountId) return true
-    val settleFrom = account?.settleInstallmentsFrom ?: return false
-    return after.countingMonth >= settleFrom.yearMonth
+    return statementPaymentDate(
+        account?.settleInstallmentsFrom,
+        account?.statementClosingDay,
+        after.countingMonth,
+    ) != null
 }
 
 private fun FinancialTransaction.withProtectedFields(
@@ -187,17 +185,16 @@ private fun settlementAfterEdit(
     account: FinancialAccount?,
     today: LocalDate,
 ): FinanceResult<FinancialTransaction> {
-    val month = today.yearMonth
     return when {
         settled == false -> {
             val pending = moved.copy(settled = false)
-            (if (isOnStatement(pending, account, month)) pending.copy(autoSettle = false) else pending).success()
+            (if (isOnStatement(pending, account, today)) pending.copy(autoSettle = false) else pending).success()
         }
         settled == null && !wasPaid -> moved.success()
-        settled == true && moved.isInstallment && !isOnStatement(moved, account, month) ->
+        settled == true && moved.isInstallment && !isOnStatement(moved, account, today) ->
             moved.copy(settled = true).success()
         wasPaid -> keepPaid(before, moved, account, today).success()
-        isOnStatement(moved, account, month) -> moved.success()
+        isOnStatement(moved, account, today) -> moved.success()
         !canSettleEntry(moved.date, today, moved.isInstallment) -> FinanceError.FutureSettlement.failure()
         else -> moved.copy(settled = true).success()
     }
@@ -209,7 +206,7 @@ private fun keepPaid(
     account: FinancialAccount?,
     today: LocalDate,
 ): FinancialTransaction = when {
-    before.settled || isOnStatement(moved, account, today.yearMonth) -> moved
+    before.settled || followedStatementDate(moved, account) != null -> moved
     moved.countingMonth > today.yearMonth -> moved
     else -> moved.copy(settled = true)
 }
@@ -346,11 +343,8 @@ fun planStopRepeating(
     return SeriesWrite(series = series.copy(endDate = end, updatedAt = now), at = now).success()
 }
 
-/**
- * How many pending installments that editing [targetId] with [scope] reaches would fall on the statement of the
- * account [accountId] once moved to it, with the target on [date] when given ([accountId] settles installments from
- * an earlier month). Zero for series that are not installments and for an unknown target or account.
- */
+data class StatementMoves(val count: Int, val awaiting: Boolean, val paidAfterAwaiting: Int = 0)
+
 fun installmentsMovingToStatement(
     series: TransactionSeries,
     transactions: List<FinancialTransaction>,
@@ -360,22 +354,32 @@ fun installmentsMovingToStatement(
     accounts: List<FinancialAccount>,
     today: LocalDate,
     date: LocalDate? = null,
-): Int {
-    if (series.kind != SeriesKind.INSTALLMENT) return 0
-    val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return 0
-    val account = accounts.firstOrNull { it.id == accountId } ?: return 0
+): StatementMoves {
+    val none = StatementMoves(count = 0, awaiting = false)
+    if (series.kind != SeriesKind.INSTALLMENT) return none
+    val target = transactions.firstOrNull { it.id == targetId && it.seriesId == series.id } ?: return none
+    val account = accounts.firstOrNull { it.id == accountId } ?: return none
     val ledger = Ledger(accounts, transactions, today)
-    return transactions.affectedBy(target, scope)
+    val month = today.yearMonth
+    val moves = transactions.affectedBy(target, scope)
         .filter { ledger.status(it) == TransactionStatus.PENDING }
-        .count {
+        .mapNotNull {
             val movedDate = if (it.id == target.id && date != null) date else it.date
-            val moved = it.copy(accountId = accountId, date = movedDate)
-            isOnStatement(
-                moved.copy(onNextStatement = nextStatementAfterMove(it, moved, account)),
-                account,
-                today.yearMonth,
-            )
+            val changed = it.copy(accountId = accountId, date = movedDate)
+            val moved = changed.copy(onNextStatement = nextStatementAfterMove(it, changed, account))
+            val statementDate = followedStatementDate(moved, account) ?: return@mapNotNull null
+            val awaiting = today < statementDate
+            val wasAwaiting = ledger.awaitsStatement(it)
+            val leavesToResolve = it.countingMonth <= month && moved.countingMonth <= month
+            val warns = !awaiting || !wasAwaiting && leavesToResolve
+            (wasAwaiting to awaiting).takeIf { warns }
         }
+    val (alreadyAwaiting, leaving) = moves.partition { it.first }
+    return StatementMoves(
+        count = leaving.size,
+        awaiting = leaving.any { it.second },
+        paidAfterAwaiting = alreadyAwaiting.size,
+    )
 }
 
 /**

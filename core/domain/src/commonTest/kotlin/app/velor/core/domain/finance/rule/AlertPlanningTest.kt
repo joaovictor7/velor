@@ -33,6 +33,8 @@ class AlertPlanningTest {
     private fun Ledger.planned(preferences: AlertPreferences = AlertPreferences()) =
         plannedAlerts(preferences, TimeZone.UTC)
 
+    private fun Ledger.overdue() = planned().filter { it.type == AlertType.OVERDUE_PAYMENT }
+
     private fun expense(id: String, date: LocalDate = TODAY) = transaction(id, date = date)
 
     private fun income(id: String, date: LocalDate = TODAY) =
@@ -149,20 +151,38 @@ class AlertPlanningTest {
 
     @Test
     fun `GIVEN installments on an account that settles them WHEN planning THEN those on a statement do not warn`() {
-        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = null)
+        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 28)
         val installments = listOf(LocalDate(2026, 6, 20), LocalDate(2026, 7, 20)).mapIndexed { index, date ->
             transaction("p$index", date = date, installmentNumber = index + 1, seriesId = "s")
         }
 
-        assertTrue(ledger(installments, listOf(settling)).planned().isEmpty())
+        assertTrue(ledger(installments, listOf(settling)).overdue().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an installment waiting for a statement that closes later WHEN its date passed THEN it does not warn`() {
+        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 28)
+        val waiting = transaction("p", date = LocalDate(2026, 6, 14), installmentNumber = 1, seriesId = "s")
+
+        assertTrue(ledger(listOf(waiting), listOf(settling)).overdue().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an account that settles without a closing day WHEN planning THEN its installment warns`() {
+        val withoutDay = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = null)
+        val pending = transaction("p", date = LocalDate(2026, 6, 20), installmentNumber = 1, seriesId = "s")
+
+        val days = ledger(listOf(pending), listOf(withoutDay)).overdue().map { it.day }
+
+        assertEquals(listOf(LocalDate(2026, 6, 21)), days)
     }
 
     @Test
     fun `GIVEN an installment paid by hand WHEN planning THEN it warns`() {
-        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = null)
+        val settling = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 28)
         val byHand = transaction("p", installmentNumber = 1, seriesId = "s", autoSettle = false)
 
-        assertEquals(listOf("p"), ledger(listOf(byHand), listOf(settling)).planned().map { it.targetId })
+        assertEquals(listOf("p"), ledger(listOf(byHand), listOf(settling)).overdue().map { it.targetId })
     }
 
     @Test
@@ -174,7 +194,7 @@ class AlertPlanningTest {
 
     @Test
     fun `GIVEN an installment on the next statement of a settling account WHEN planning THEN it does not warn`() {
-        val settling = account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = null)
+        val settling = account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 28)
         val next = transaction(
             "n",
             date = LocalDate(2026, 6, 25),
@@ -183,7 +203,7 @@ class AlertPlanningTest {
             seriesId = "s",
         )
 
-        assertTrue(ledger(listOf(next), listOf(settling)).planned().isEmpty())
+        assertTrue(ledger(listOf(next), listOf(settling)).overdue().isEmpty())
     }
 
     @Test

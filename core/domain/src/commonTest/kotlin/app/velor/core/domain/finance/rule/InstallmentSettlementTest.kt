@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.rule
 
+import kotlin.test.assertTrue
 import app.velor.core.domain.finance.NOW
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
@@ -40,7 +41,7 @@ class InstallmentSettlementTest : BaseTest() {
 
     @Test
     fun `GIVEN the option on since April WHEN turning it off THEN settles the covered installments on day 1 of their month`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val transactions = listOf(
             installment("march", 3),
             installment("april", 4),
@@ -60,7 +61,7 @@ class InstallmentSettlementTest : BaseTest() {
 
     @Test
     fun `GIVEN installments the option must not touch WHEN turning it off THEN leaves them out`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val transactions = listOf(
             installment("taken-off", 5, autoSettle = false),
             installment("already-paid", 5, settled = true),
@@ -73,7 +74,7 @@ class InstallmentSettlementTest : BaseTest() {
 
     @Test
     fun `GIVEN the option turned off WHEN reading statuses THEN the old months stay settled and the rest stays pending`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val transactions = listOf(installment("march", 3), installment("april", 4), installment("july", 7))
 
         val change = withoutInstallmentSettlement(acc, transactions, TODAY, NOW)
@@ -87,7 +88,7 @@ class InstallmentSettlementTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment on the statement WHEN marking it pending THEN it leaves the statement for good`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
         val paid = installment("june", 6, settled = true)
         val pending = paid.markPending(ledger, NOW)
@@ -99,7 +100,7 @@ class InstallmentSettlementTest : BaseTest() {
     @Test
     fun `GIVEN an installment the account does not settle WHEN marking it pending THEN it stays on the statement rule`() {
         val ledger = Ledger(listOf(account()), emptyList(), TODAY)
-        val oldMonth = Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 6, 1))), emptyList(), TODAY)
+        val oldMonth = Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)), emptyList(), TODAY)
 
         assertEquals(true, installment("june", 6, settled = true).markPending(ledger, NOW).autoSettle)
         assertEquals(true, installment("april", 4, settled = true).markPending(oldMonth, NOW).autoSettle)
@@ -107,7 +108,7 @@ class InstallmentSettlementTest : BaseTest() {
 
     @Test
     fun `GIVEN the option already on WHEN turning it on again THEN the start month does not move`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
 
         assertEquals(acc, acc.withInstallmentSettlement(TODAY, NOW))
     }
@@ -119,5 +120,61 @@ class InstallmentSettlementTest : BaseTest() {
         val ledger = Ledger(listOf(account()), emptyList(), TODAY)
         assertFalse(settled.markPending(ledger, NOW).settled)
         assertEquals(true, settled.markPending(ledger, NOW).autoSettle)
+    }
+
+    private fun cardClosing(day: Int?) =
+        account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = day)
+
+    @Test
+    fun `GIVEN the current statement still open WHEN turning the option off THEN only the closed months are paid`() {
+        val items = listOf(installment("april", 4), installment("may", 5), installment("june", 6))
+
+        val change = withoutInstallmentSettlement(cardClosing(20), items, TODAY, NOW)
+
+        assertEquals(listOf("april", "may"), change.settledInstallments.map { it.id })
+        val ledger = Ledger(listOf(change.account), items, TODAY)
+        assertEquals(TransactionStatus.PENDING, ledger.status(items.last()))
+    }
+
+    @Test
+    fun `GIVEN a payment made before the closing WHEN undoing it THEN it waits for the statement again`() {
+        val acc = cardClosing(20)
+        val paid = installment("june", 6, settled = true)
+
+        val pending = paid.markPending(Ledger(listOf(acc), listOf(paid), TODAY), NOW)
+
+        assertTrue(pending.autoSettle)
+        assertTrue(Ledger(listOf(acc), listOf(pending), TODAY).awaitsStatement(pending))
+        assertEquals(
+            TransactionStatus.ON_STATEMENT,
+            Ledger(listOf(acc), listOf(pending), LocalDate(2026, 6, 20)).status(pending),
+        )
+    }
+
+    @Test
+    fun `GIVEN a later closing day WHEN the current month had closed THEN it goes back to pending`() {
+        val items = listOf(installment("june", 6))
+
+        assertEquals(ClosingDayEffect.BACK_TO_PENDING, closingDayChangeEffect(cardClosing(10), items, 20, TODAY))
+    }
+
+    @Test
+    fun `GIVEN an earlier closing day WHEN the current month was open THEN it becomes paid`() {
+        val items = listOf(installment("june", 6))
+
+        assertEquals(ClosingDayEffect.BECOMES_PAID, closingDayChangeEffect(cardClosing(20), items, 10, TODAY))
+    }
+
+    @Test
+    fun `GIVEN a closing day change that moves nothing WHEN asking the effect THEN there is none`() {
+        val june = listOf(installment("june", 6))
+        val otherMonths = listOf(installment("may", 5), installment("july", 7))
+        val byHand = listOf(installment("paid", 6, settled = true), installment("off", 6, autoSettle = false))
+
+        assertNull(closingDayChangeEffect(cardClosing(20), june, 20, TODAY))
+        assertNull(closingDayChangeEffect(cardClosing(20), june, 25, TODAY))
+        assertNull(closingDayChangeEffect(cardClosing(null), june, 10, TODAY))
+        assertNull(closingDayChangeEffect(cardClosing(10), otherMonths, 20, TODAY))
+        assertNull(closingDayChangeEffect(cardClosing(10), byHand, 20, TODAY))
     }
 }

@@ -163,7 +163,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment on the statement WHEN editing only its description THEN it is accepted`() {
-        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1)), account("b"))
+        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10), account("b"))
         val juneInstallments = planNewSeries(
             installments.copy(startDate = LocalDate(2026, 6, 10)), TODAY, FakeIdGenerator(), NOW,
         ).getOrNull()!!.upserts
@@ -178,7 +178,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN installments on the statement WHEN editing this and the next THEN the first keeps its account`() {
-        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1)), account("b"))
+        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10), account("b"))
         val juneInstallments = planNewSeries(
             installments.copy(startDate = LocalDate(2026, 6, 10)), TODAY, FakeIdGenerator(), NOW,
         ).getOrNull()!!.upserts
@@ -279,7 +279,7 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment on the statement WHEN editing only it THEN it is accepted and stays paid`() {
-        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1)), account("b"))
+        val onStatement = listOf(account("a", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10), account("b"))
         val juneInstallments = planNewSeries(
             installments.copy(startDate = LocalDate(2026, 6, 10)), TODAY, FakeIdGenerator(), NOW,
         ).getOrNull()!!.upserts
@@ -521,14 +521,14 @@ class SeriesEditingTest : BaseTest() {
 
     @Test
     fun `GIVEN installments WHEN counting the ones moved to a statement account THEN only pending reached ones count`() {
-        val card = account("b", settleInstallmentsFrom = LocalDate(2026, 5, 1))
+        val card = account("b", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10)
         val all = listOf(account("a"), card)
         val first = installmentTransactions.first().id
         val last = installmentTransactions.last().id
 
         fun count(target: String, scope: SeriesScope, account: String = "b") = installmentsMovingToStatement(
             installments, installmentTransactions, target, scope, account, all, TODAY,
-        )
+        ).count
 
         assertEquals(2, count(first, SeriesScope.THIS_AND_NEXT))
         assertEquals(0, count(last, SeriesScope.THIS_ONLY))
@@ -538,7 +538,7 @@ class SeriesEditingTest : BaseTest() {
             0,
             installmentsMovingToStatement(
                 monthly, monthlyTransactions, monthlyTarget, SeriesScope.THIS_AND_NEXT, "b", all, TODAY,
-            ),
+            ).count,
         )
     }
 
@@ -709,7 +709,7 @@ class SeriesEditingTest : BaseTest() {
         assertTrue(write.upserts.isEmpty())
     }
 
-    private val card = account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1))
+    private val card = account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)
     private val cardAccounts = listOf(card, account("plain"))
 
     private fun cardInstallment(
@@ -790,9 +790,10 @@ class SeriesEditingTest : BaseTest() {
             plan, listOf(row), row.id, SeriesScope.THIS_ONLY, "card", cardAccounts, TODAY, date,
         )
 
-        assertEquals(0, count(null))
-        assertEquals(1, count(LocalDate(2026, 6, 10)))
-        assertEquals(0, count(LocalDate(2026, 8, 10)))
+        val none = StatementMoves(count = 0, awaiting = false)
+        assertEquals(none, count(null))
+        assertEquals(StatementMoves(count = 0, awaiting = false, paidAfterAwaiting = 1), count(LocalDate(2026, 6, 10)))
+        assertEquals(none, count(LocalDate(2026, 8, 10)))
     }
 
     @Test
@@ -962,5 +963,83 @@ class SeriesEditingTest : BaseTest() {
         assertNull(write.series)
         assertEquals(LocalDate(2026, 7, 2), write.upserts.single().date)
         assertEquals(YearMonth(2026, 4), write.upserts.single().occurrenceMonth)
+    }
+
+    private val openCard = account("open", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 20)
+
+    @Test
+    fun `GIVEN an installment paid by the statement WHEN moved to an open statement THEN it waits for it`() {
+        val row = cardInstallment(LocalDate(2026, 6, 10))
+        val all = cardAccounts + openCard
+
+        val saved = planOccurrenceEdit(
+            cardPlan(row), listOf(row), row.id, SeriesScope.THIS_ONLY, OccurrenceEdit(accountId = "open"),
+            all, TODAY, NOW,
+        ).getOrNull()!!.upserts.single()
+
+        assertFalse(saved.settled)
+        assertTrue(saved.autoSettle)
+        assertTrue(Ledger(all, listOf(saved), TODAY).awaitsStatement(saved))
+        assertEquals(-2_500L, Ledger(all, listOf(saved), LocalDate(2026, 6, 20)).balance("open"))
+    }
+
+    private val movingAccounts = listOf(
+        account("plain"),
+        openCard,
+        account("closed", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 10),
+        account("late", settleInstallmentsFrom = LocalDate(2026, 5, 1), statementClosingDay = 28),
+    )
+
+    private fun parcelOn(accountId: String, month: Int) = transaction(
+        "m$month", date = LocalDate(2026, month, 5), accountId = accountId, seriesId = "s",
+        installmentNumber = month,
+    )
+
+    private fun moving(target: String, vararg rows: FinancialTransaction) = installmentsMovingToStatement(
+        series(kind = SeriesKind.INSTALLMENT, installments = rows.size),
+        rows.toList(), rows.first().id, SeriesScope.THIS_AND_NEXT, target, movingAccounts, TODAY,
+    )
+
+    @Test
+    fun `GIVEN a pending installment WHEN moved to an open statement THEN it starts to wait`() {
+        assertEquals(StatementMoves(count = 1, awaiting = true), moving("open", parcelOn("plain", 6)))
+    }
+
+    @Test
+    fun `GIVEN a pending installment WHEN moved to a closed statement THEN it joins as paid`() {
+        assertEquals(StatementMoves(count = 1, awaiting = false), moving("closed", parcelOn("plain", 6)))
+    }
+
+    @Test
+    fun `GIVEN closed and open months WHEN moved together THEN both count and one of them waits`() {
+        val moves = moving("late", parcelOn("plain", 5), parcelOn("plain", 6))
+
+        assertEquals(StatementMoves(count = 2, awaiting = true), moves)
+    }
+
+    @Test
+    fun `GIVEN a future installment WHEN moved to a statement THEN it does not count`() {
+        assertEquals(StatementMoves(count = 0, awaiting = false), moving("open", parcelOn("plain", 7)))
+    }
+
+    @Test
+    fun `GIVEN an installment already waiting WHEN moved to another open statement THEN it does not count`() {
+        assertEquals(StatementMoves(count = 0, awaiting = false), moving("open", parcelOn("late", 6)))
+    }
+
+    @Test
+    fun `GIVEN waiting installments WHEN the new statement has closed THEN they are counted as paid after waiting`() {
+        assertEquals(
+            StatementMoves(count = 0, awaiting = false, paidAfterAwaiting = 1),
+            moving("closed", parcelOn("late", 6), parcelOn("late", 7)),
+        )
+    }
+
+    @Test
+    fun `GIVEN pending and waiting installments WHEN moved to a closed statement THEN each is counted apart`() {
+        assertEquals(
+            StatementMoves(count = 1, awaiting = false, paidAfterAwaiting = 1),
+            moving("closed", parcelOn("plain", 5), parcelOn("late", 6)),
+        )
     }
 }

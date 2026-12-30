@@ -178,21 +178,21 @@ data class SpendingReport(
     val biggestDrop: CategoryChange?,
 )
 
-/**
- * Expenses that count in the period (the one rule of [Ledger.countedEntries], the same as the month totals), grouped by
- * category (a deleted one goes to "Outros"), for [filter]. Pending entries only with [InsightsFilter.includePending].
- * The total can include entries dated after today ([SpendingReport.afterTodayCents]); the variations compare
- * only what is dated up to today, on both sides. [CategorySpending.fraction] is the share of the category in the total
- * and [CategorySpending.previousFraction] is the previous value on the same scale (capped at 1), so the tick lands on
- * the same bar; the tick is null while the previous period spent nothing and for a category with entries
- * dated after today, whose bar would not be comparable.
- */
 fun Ledger.spendingReport(filter: InsightsFilter, categories: List<Category>): SpendingReport {
     val periods = filter.periods(today)
     val entries = entriesOf(periods.current, filter, TransactionType.EXPENSE)
     val current = totalsByCategory(entries, categories)
     val comparable = totalsByCategory(entries.filter { it.countingDate <= today }, categories)
-    val previous = totalsByCategory(entriesOf(periods.previous, filter, TransactionType.EXPENSE), categories)
+    val previousEntries = entriesOf(periods.previous, filter, TransactionType.EXPENSE)
+    val withOpenStatement = if (filter.includePending) {
+        emptySet()
+    } else {
+        accountsWithOpenStatement(periods.current.end.yearMonth)
+    }
+    val previous = totalsByCategory(
+        previousEntries.filterNot { it.accountId in withOpenStatement && closedAfter(it, periods.previous.end) },
+        categories,
+    )
     val ranked = rankByAmount(current)
     val total = ranked.sumOf { it.second }
     val comparableTotal = comparable.values.sum()
@@ -315,6 +315,13 @@ fun Ledger.monthlyFlow(filter: InsightsFilter): List<MonthFlow> {
         )
     }
 }
+
+private fun Ledger.accountsWithOpenStatement(month: YearMonth): Set<String> = accounts.filter { account ->
+    statementPaymentDate(account.settleInstallmentsFrom, account.statementClosingDay, month)?.let { it > today } == true
+}.mapTo(mutableSetOf()) { it.id }
+
+private fun Ledger.closedAfter(transaction: FinancialTransaction, end: LocalDate): Boolean =
+    !transaction.settled && statementDate(transaction)?.let { it > end } == true
 
 private fun Ledger.entriesOf(
     range: DateRange,

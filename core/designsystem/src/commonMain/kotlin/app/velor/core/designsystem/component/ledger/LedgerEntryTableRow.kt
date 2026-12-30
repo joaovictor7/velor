@@ -105,6 +105,12 @@ private fun Preview() {
                     LedgerEntryTableRow(level = level, entry = base, showDate = true, onPay = { }, onClick = { })
                     LedgerEntryTableRow(
                         level = level,
+                        entry = base.copy(status = LedgerEntryStatus.AwaitingStatement),
+                        onPay = { },
+                        onClick = { },
+                    )
+                    LedgerEntryTableRow(
+                        level = level,
                         entry = base.copy(
                             id = "2",
                             kind = LedgerEntryKind.Transfer,

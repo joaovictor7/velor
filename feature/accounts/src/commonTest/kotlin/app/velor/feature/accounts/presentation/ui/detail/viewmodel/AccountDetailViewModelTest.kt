@@ -606,15 +606,15 @@ class AccountDetailViewModelTest : BaseTest() {
 
             val installments = viewModel().uiState.value.installments
 
-            assertEquals(MonthInstallments(count = 2, totalCents = 1_500L, onStatement = true), installments)
+            assertEquals(MonthInstallments(count = 2, totalCents = 1_500L), installments)
         }
 
     @Test
-    fun `GIVEN an account without a closing day WHEN it has installments THEN they are of the month`() = runTest {
+    fun `GIVEN an account without a closing day WHEN it has installments THEN the block is hidden`() = runTest {
         givenStatementAccount(closingDay = null)
         givenInstallment("one", -1_000L)
 
-        assertEquals(false, viewModel().uiState.value.installments?.onStatement)
+        assertNull(viewModel().uiState.value.installments)
     }
 
     @Test
@@ -648,7 +648,7 @@ class AccountDetailViewModelTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN a December purchase on the next statement WHEN moving to January THEN only December badges it`() =
+    fun `GIVEN a December purchase on the next statement WHEN moving to January THEN December badges the next statement and January awaits it`() =
         runTest {
             givenStatementAccount(closingDay = 25)
             givenInstallment("next", -700L, date = LocalDate(2026, 12, 28), onNextStatement = true, settled = false)
@@ -658,13 +658,13 @@ class AccountDetailViewModelTest : BaseTest() {
             assertEquals(LedgerEntryStatus.NextInvoice, viewModel.statusOf("next"))
 
             viewModel.selectMonth(YearMonth(2027, 1))
-            assertEquals(LedgerEntryStatus.Pending, viewModel.statusOf("next"))
+            assertEquals(LedgerEntryStatus.AwaitingStatement, viewModel.statusOf("next"))
         }
 
     @Test
     fun `GIVEN a November installment counting in December WHEN seen in November THEN it keeps the badge`() =
         runTest {
-            clock.today = LocalDate(2026, 12, 15)
+            clock.today = LocalDate(2026, 12, 25)
             givenStatementAccount(closingDay = 25)
             givenInstallment("next", -700L, date = LocalDate(2026, 11, 28), onNextStatement = true, settled = false)
             val viewModel = viewModel()

@@ -312,7 +312,7 @@ internal class HomeViewModel(
                 ResolveItem(
                     entry = factory.create(transaction),
                     due = due,
-                    dueDate = if (due == DueKind.Statement) transaction.date else transaction.dueDate,
+                    dueDate = if (due == DueKind.Statement) transaction.date else ledger.dueDate(transaction),
                     statementMonth = transaction.countingMonth.takeIf { due == DueKind.Statement },
                 )
             },

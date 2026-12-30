@@ -19,7 +19,7 @@ import kotlinx.datetime.yearMonth
 
 class SeriesScopeEditingTest : BaseTest() {
 
-    private val accounts = listOf(account("a"), account("b"), account("card", settleInstallmentsFrom = TODAY))
+    private val accounts = listOf(account("a"), account("b"), account("card", settleInstallmentsFrom = TODAY, statementClosingDay = 10))
 
     private fun installment(number: Int, settled: Boolean = false, accountId: String = "a") = transaction(
         "i$number", amountCents = -1_000L, date = LocalDate(2026, 3 + number, 10), settled = settled,

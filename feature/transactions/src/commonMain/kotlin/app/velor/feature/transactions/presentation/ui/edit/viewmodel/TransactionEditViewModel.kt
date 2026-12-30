@@ -668,6 +668,8 @@ internal class TransactionEditViewModel(
                         .restoring(draft, accountList)
                         .withCategoryLead(reveal = true)
                 }
+                val dayAfterLoad = clock.today()
+                if (dayAfterLoad != today) _uiState.update { it.onDay(dayAfterLoad, allAccounts) }
                 applyPendingCategory(categoryList)
                 refreshStatementMoves()
                 if (draft != null && _uiState.value.form.description.isNotBlank()) {
@@ -758,18 +760,21 @@ internal class TransactionEditViewModel(
             } else {
                 accountId == state.initialForm.accountId && date == state.initialForm.date
             }
-            val moves = if (
+            val moving = if (
                 info == null || !info.installment || series == null || target == null || today == null ||
-                accountId == null || unchanged || (info.thisOnly && state.payment != OccurrencePayment.ON_STATEMENT)
+                accountId == null || unchanged || (info.thisOnly && state.keepsOutOfStatement)
             ) {
-                0
+                null
             } else {
                 installmentsMovingToStatement(
                     series, seriesMembers, target, info.scope, accountId, allAccounts, today,
                     date.takeIf { info.thisOnly },
                 )
             }
-            if (moves == state.statementMoves) state else state.copy(statementMoves = moves)
+            val moves = moving?.count ?: 0
+            val awaiting = moving?.awaiting == true
+            val paid = moving?.paidAfterAwaiting ?: 0
+            state.copy(statementMoves = moves, statementMovesAwait = awaiting, statementPaidAfterAwaiting = paid)
         }
     }
 
@@ -827,8 +832,9 @@ internal class TransactionEditViewModel(
                     val stale = state.status == EntryStatus.Ready && state.series == null &&
                         state.form.settled && date != null && !canSettleEntry(date, today, state.settlesAsInstallment)
                     next.copy(form = if (stale) state.form.copy(settled = false) else state.form)
-                        .withOccurrencePayment(allAccounts)
+                        .onDay(today, allAccounts)
                 }
+                refreshStatementMoves()
             }
         }
     }

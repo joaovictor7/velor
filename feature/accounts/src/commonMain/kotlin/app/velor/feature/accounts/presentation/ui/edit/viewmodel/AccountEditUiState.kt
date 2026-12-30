@@ -4,6 +4,7 @@ import app.velor.core.designsystem.component.textfield.capitalizeFirst
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinanceLimits
 import app.velor.core.domain.finance.model.Institution
+import app.velor.core.domain.finance.rule.ClosingDayEffect
 import app.velor.core.ui.util.FormStatus
 
 internal data class AccountForm(
@@ -42,6 +43,7 @@ internal data class AccountEditUiState(
     val saveFailed: Boolean = false,
     val logoUrl: String? = null,
     val archived: Boolean = false,
+    val closingDayEffect: ClosingDayEffect? = null,
     val canDelete: Boolean = false,
     val deleteConfirmVisible: Boolean = false,
     val busy: Boolean = false,

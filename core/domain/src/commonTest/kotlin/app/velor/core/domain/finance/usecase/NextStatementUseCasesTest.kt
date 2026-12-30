@@ -37,7 +37,7 @@ class NextStatementUseCasesTest {
             account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
             account("plain"),
             account("late", settleInstallmentsFrom = LocalDate(2026, 7, 1), statementClosingDay = 20),
-            account("old", settleInstallmentsFrom = LocalDate(2026, 1, 1)),
+            account("old", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 31),
             account("target", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20),
         ),
     )
@@ -192,7 +192,7 @@ class NextStatementUseCasesTest {
     private fun paidEntry(date: LocalDate) =
         transaction("loose", amountCents = -30_000L, date = date, settled = true, accountId = "a", categoryId = "food")
 
-    private fun ledger() = Ledger(accounts.stored, transactions.stored, TODAY)
+    private fun ledger() = Ledger(accounts.stored, transactions.stored, clock.today)
 
     @Test
     fun `GIVEN the month before the statement starts WHEN choosing the next statement THEN it lands in the first one`() =
@@ -254,6 +254,7 @@ class NextStatementUseCasesTest {
     @Test
     fun `GIVEN an old purchase WHEN choosing the next statement THEN the started statement months are on it`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             assertEquals(0L, ledger().balance("a"))
 
             create(purchase(LocalDate(2026, 3, 20), count = 6))
@@ -267,6 +268,7 @@ class NextStatementUseCasesTest {
     @Test
     fun `GIVEN a purchase whose statement month is the current one WHEN creating it paid THEN the statement counts it`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             create(purchase(LocalDate(2026, 5, 20), firstSettled = true))
 
             assertTrue(parcels().all { !it.settled })
@@ -290,6 +292,7 @@ class NextStatementUseCasesTest {
     @Test
     fun `GIVEN an old paid entry WHEN converting it on the next statement THEN the started months are on it`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             val date = LocalDate(2026, 3, 20)
             transactions.upsert(paidEntry(date))
 
