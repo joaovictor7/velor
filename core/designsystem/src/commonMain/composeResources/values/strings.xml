@@ -5,6 +5,7 @@
     <string name="password_field_hide">Hide password</string>
     <string name="status_paid">paid</string>
     <string name="status_pending">to pay</string>
+    <string name="status_awaiting_statement">waiting for the statement</string>
     <string name="status_receivable">to receive</string>
     <string name="status_on_invoice">on statement</string>
     <string name="status_out_of_calc">outside the calculations</string>

@@ -319,4 +319,15 @@ class AccountUseCasesTest {
 
             assertEquals(TODAY.plus(1, DateTimeUnit.DAY), observeLedger().first().today)
         }
+
+    @Test
+    fun `GIVEN the option on without a day WHEN informing the day THEN it starts at the current month`() = runTest {
+        accounts.upsert(account("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = null))
+
+        save(draft(id = "a", statementClosingDay = 20))
+
+        val stored = accounts.get("a")!!
+        assertEquals(LocalDate(2026, 6, 1), stored.settleInstallmentsFrom)
+        assertEquals(20, stored.statementClosingDay)
+    }
 }

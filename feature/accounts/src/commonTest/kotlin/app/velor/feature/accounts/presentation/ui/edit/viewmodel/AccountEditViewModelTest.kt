@@ -2,6 +2,7 @@ package app.velor.feature.accounts.presentation.ui.edit.viewmodel
 
 import kotlin.time.Instant
 import androidx.lifecycle.ViewModelStore
+import app.velor.core.domain.finance.rule.ClosingDayEffect
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.AmountInput
@@ -511,6 +512,63 @@ class AccountEditViewModelTest : BaseTest() {
             assertEquals(LocalDate(2026, 6, 1), accounts.get("a")!!.settleInstallmentsFrom)
             assertEquals(10, accounts.get("a")!!.statementClosingDay)
         }
+
+    private suspend fun givenCardWithInstallment(closingDay: Int, settled: Boolean = false) {
+        accounts.upsert(
+            testAccount("a", settleInstallmentsFrom = LocalDate(2026, 3, 1), statementClosingDay = closingDay),
+        )
+        transactions.upsert(
+            testTransaction("i1", "a", date = LocalDate(2026, 6, 10), settled = settled)
+                .copy(seriesId = "s", installmentNumber = 1),
+        )
+    }
+
+    @Test
+    fun `GIVEN an awaiting installment WHEN the day moves to one already closed THEN it warns it becomes paid`() =
+        runTest {
+            givenCardWithInstallment(closingDay = 25)
+            val viewModel = create("a")
+            assertNull(state.closingDayEffect)
+
+            viewModel.selectClosingDay(12)
+
+            assertEquals(ClosingDayEffect.BECOMES_PAID, state.closingDayEffect)
+            viewModel.selectClosingDay(25)
+            assertNull(state.closingDayEffect)
+        }
+
+    @Test
+    fun `GIVEN a paid statement installment WHEN the day moves ahead THEN it warns it goes back to pending`() =
+        runTest {
+            givenCardWithInstallment(closingDay = 12)
+            val viewModel = create("a")
+
+            viewModel.selectClosingDay(25)
+
+            assertEquals(ClosingDayEffect.BACK_TO_PENDING, state.closingDayEffect)
+            viewModel.clearStatement()
+            assertNull(state.closingDayEffect)
+        }
+
+    @Test
+    fun `GIVEN nothing that changes state WHEN the day changes THEN there is no effect warning`() = runTest {
+        givenCardWithInstallment(closingDay = 25)
+        val viewModel = create("a")
+
+        viewModel.selectClosingDay(20)
+
+        assertNull(state.closingDayEffect)
+    }
+
+    @Test
+    fun `GIVEN an installment paid by hand WHEN the day changes THEN there is no effect warning`() = runTest {
+        givenCardWithInstallment(closingDay = 25, settled = true)
+        val viewModel = create("a")
+
+        viewModel.selectClosingDay(12)
+
+        assertNull(state.closingDayEffect)
+    }
 
     @Test
     fun `GIVEN an account with a day WHEN the day changes THEN there is no warning and the start is kept`() = runTest {

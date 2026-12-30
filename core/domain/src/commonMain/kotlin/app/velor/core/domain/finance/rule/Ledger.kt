@@ -32,20 +32,22 @@ fun List<CurrencyAmount>.splitByPrincipal(principal: String) =
 
 data class CurrencyTotal(val currency: String, val balanceCents: Long)
 
-/**
- * An installment counting in [month] is settled by an account with the option on since [settleFrom], up to
- * [currentMonth].
- */
-fun settlesInstallmentOn(settleFrom: LocalDate?, month: YearMonth, currentMonth: YearMonth): Boolean =
-    settleFrom != null && month >= settleFrom.yearMonth && month <= currentMonth
+fun statementPaymentDate(settleFrom: LocalDate?, closingDay: Int?, month: YearMonth): LocalDate? =
+    if (settleFrom != null && closingDay != null && month >= settleFrom.yearMonth) {
+        dateInMonth(month, closingDay)
+    } else {
+        null
+    }
 
-/** The one rule for "on the statement": an installment that follows the option of [account] up to [currentMonth]. */
-internal fun isOnStatement(
-    transaction: FinancialTransaction,
-    account: FinancialAccount?,
-    currentMonth: YearMonth,
-): Boolean = transaction.isInstallment && transaction.autoSettle &&
-    settlesInstallmentOn(account?.settleInstallmentsFrom, transaction.countingMonth, currentMonth)
+internal fun followedStatementDate(transaction: FinancialTransaction, account: FinancialAccount?): LocalDate? =
+    if (transaction.isInstallment && transaction.autoSettle) {
+        statementPaymentDate(account?.settleInstallmentsFrom, account?.statementClosingDay, transaction.countingMonth)
+    } else {
+        null
+    }
+
+internal fun isOnStatement(transaction: FinancialTransaction, account: FinancialAccount?, today: LocalDate): Boolean =
+    followedStatementDate(transaction, account)?.let { today >= it } == true
 
 /**
  * Pure view over [accounts] and [transactions] as of [today]. For balances, [transactions] must hold every
@@ -241,12 +243,18 @@ class Ledger(
         return monthSummary(month).expenseCents.coerceAtLeast(0L) / days
     }
 
-    /** Pending transactions counting up to the end of the current month, earlier months included, by due date. */
     fun toResolve(): List<FinancialTransaction> = pendingUpTo(currentMonth)
-        .sortedWith(compareBy({ it.dueDate }, { it.id }))
+        .filterNot(::awaitsStatement)
+        .sortedWith(compareBy({ dueDate(it) }, { it.id }))
+
+    internal fun statementDate(transaction: FinancialTransaction): LocalDate? =
+        followedStatementDate(transaction, accountsById[transaction.accountId])
+
+    fun awaitsStatement(transaction: FinancialTransaction): Boolean =
+        !transaction.settled && statementDate(transaction)?.let { today < it } == true
 
     private fun isOnStatement(transaction: FinancialTransaction) =
-        isOnStatement(transaction, accountsById[transaction.accountId], currentMonth)
+        isOnStatement(transaction, accountsById[transaction.accountId], today)
 
     private fun pendingUpTo(month: YearMonth) =
         transactions.filter { !isSettled(it) && it.countingMonth <= month }

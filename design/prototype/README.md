@@ -35,10 +35,11 @@ de layout são feitas aqui e depois levadas ao canvas.
 - Livro-razão: números em Spline Sans Mono, textos em Schibsted Grotesk, linhas finas no lugar
   de cartões com sombra. Categorias usam ícone; contas usam o logo do
   banco, do catálogo de instituições, e a sigla sobre fundo neutro quando não há logo.
-- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura), alerta (vencido) e check
-  (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
-  marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A parcela na fatura já conta como
-  paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Pagar um lançamento futuro o leva para hoje, e
+- **Situação com símbolo:** relógio (a pagar, a receber), cartão (na fatura e, em cinza, a pagar que
+  aguarda a fatura), alerta (vencido) e check (pago). Âmbar é para hoje; vermelho só para o que venceu e para excluir. Um círculo vazio na linha
+  marca como pago e, nos lançamentos futuros, é mais fino; o check cheio desmarca. A partir do dia do fechamento, a
+  parcela na fatura conta como paga e tem o mesmo check: desmarcada, sai da fatura e fica pendente. Antes dele, aguarda a
+  fatura (ver "Parcela que aguarda a fatura"). Pagar um lançamento futuro o leva para hoje, e
   Desfazer devolve a data; uma parcela mantém a data. Ao pagar um vencido, o app pergunta quando foi: na data dele, que
   não muda, ou hoje, e o lançamento passa para hoje. Parcela vencida não pergunta.
   Repetição é um símbolo; parcela é o número, "4/10", numa etiqueta com fundo, sempre no começo da linha de
@@ -147,8 +148,8 @@ de layout são feitas aqui e depois levadas ao canvas.
   saldo inicial ficam um embaixo do outro, porque um valor em digitação não encolhe. Conta e data também, para o nome
   da conta caber inteiro com letra grande.
 - Com repetição, o pagamento fala só da primeira: "Paguei a 1ª", "Paguei o 1º" ou "Recebi o 1º". O check serve só para
-  pagamento: some quando a 1ª parcela já está na fatura, que conta como paga sozinha, e vem desmarcado quando seria pagar
-  adiantado. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
+  pagamento: some quando a fatura da 1ª parcela já fechou, porque ela conta como paga sozinha, e vem desmarcado quando
+  seria pagar adiantado, o que inclui a parcela que aguarda a fatura. A fatura se escolhe só ao lançar, na folha, em "Primeira parcela nesta fatura". Na edição de uma parcela ou
   repetição não há campo de repetição, e o pagamento ocupa a linha toda. Na transferência, no lugar da repetição vem "Inverter".
 - **Períodos de repetição:** só mensal e anual, no mesmo seletor de "Uma vez" e "Parcelado". Vale o dia do lançamento ou o
   último dia de um mês mais curto. A mensal mostra o dia e o total por ano; a anual, a próxima data. Igual na web.
@@ -243,16 +244,25 @@ de layout são feitas aqui e depois levadas ao canvas.
   total quando o valor digitado é o da parcela.
 - **Fechamento da fatura:** um dia do mês na conta, opcional e só para compras parceladas. O calendário pinta os dias
   cuja compra entra na fatura do mês, até a véspera; compra no próprio dia do fechamento já vai para a próxima. É uma
-  previsão: em mês curto vale o último dia. Conta que já usava as parcelas no
-  dia 1 continua igual, com o mesmo selo, até a pessoa escolher um dia. Nada cobra o preenchimento, e conta sem fatura
-  não tem selo.
+  previsão: em mês curto vale o último dia. Só conta com dia de fechamento tem fatura e selo; nas outras, cada parcela é
+  marcada à mão. Nada cobra o preenchimento. No formulário da conta, uma linha embaixo do campo avisa o efeito de salvar
+  ao informar o dia, ao tirá-lo e ao trocá-lo por outro. Na troca, só quando muda a situação das parcelas do mês: "voltam
+  a ficar pendentes até o fechamento" ou "passam a contar como pagas".
+- **Parcela que aguarda a fatura:** em conta com dia de fechamento, a parcela só conta como paga nesse dia. Até lá está
+  pendente, não atrasa e não entra em "A resolver", mas pode ser paga à mão. Nas listas e na etiqueta do detalhe, o
+  cartão da fatura em cinza fica no lugar do relógio, ao lado de "a pagar", sem data; o círculo de pagar é o mesmo. No
+  detalhe, o botão "Marcar como pago" continua, e a linha embaixo do valor diz "Na fatura, conta como paga em 25/12". No dia do
+  fechamento, o cartão passa à cor de destaque, com "na fatura" e o check cheio, e a linha diz "Na fatura, já conta como
+  paga". O texto e o círculo mudam junto com a cor; o leitor de tela ouve "aguarda a fatura, a pagar". Parcela
+  em conta sem fatura, paga à mão ou com pagamento manual, repetição e lançamento avulso não mudam.
 - No Extrato, tocar no check de um item pago o devolve para pendente, com Desfazer. Ajuste de saldo não mostra check.
 - Ao lançar, a data muda no próprio campo: cada seta anda um dia ("Ontem", "Hoje", "Amanhã" ou "Seg, 28/12") e tocar na
   data abre direto o calendário. Não há folha só para escolher entre hoje, ontem e outra data.
-- **Parcelas na conta:** o detalhe da conta tem o seletor de mês do Extrato ao lado de "Lançamentos". Em conta com fatura,
-  um bloco acima da lista mostra "Parcelas na fatura", com a quantidade e o total do mês escolhido, e inclui as que estão
-  fora dos cálculos. São só as parcelas, não a fatura inteira: uma compra à vista é gasto da conta, e o app não sabe se
-  foi no crédito. Sem dia de fechamento, o título é "Parcelas do mês"; sem parcelas, o bloco some.
+- **Parcelas na conta:** o detalhe da conta tem o seletor de mês do Extrato ao lado de "Lançamentos". Em conta com dia de
+  fechamento, um bloco acima da lista mostra "Parcelas na fatura", com a quantidade e o total do mês escolhido, e inclui
+  as já pagas, as que aguardam o fechamento e as que estão fora dos cálculos. São só as parcelas, não a fatura inteira:
+  uma compra à vista é gasto da conta, e o app não sabe se foi no crédito. Sem dia de fechamento ou sem parcelas, o bloco
+  não aparece.
 - **Categorias ao lançar:** no celular, "Todas" é o último item da faixa e rola com ela, para não tomar espaço das
   categorias; em janela larga fica fixo no fim, porque o mouse não rola a faixa. Tem só contorno, porque é um botão e não
   uma opção. Abre a grade de quatro colunas, em ordem alfabética, com busca no topo.
@@ -270,7 +280,12 @@ de layout são feitas aqui e depois levadas ao canvas.
   São sempre quatro colunas: com letra grande, o nome encolhe para caber.
 - **Editar parcela:** o título, "Parcela 7 de 12", fica centralizado, como nos outros formulários. A descrição não tem rótulo
   visível, só para o leitor de tela. O resumo da compra fecha a tela, sem linha embaixo. Quando há o check de pagamento,
-  não há texto dizendo que a data futura fica pendente: o check vazio já diz.
+  não há texto dizendo que a data futura fica pendente: o check vazio já diz. Ao trocar para uma conta com fatura, uma linha
+  embaixo do total da compra diz quantas parcelas pendentes entram nela: "saem de A resolver e contam como pagas a partir
+  do fechamento", ou só "contam como pagas" quando a fatura já fechou. Se a
+  parcela já aguardava uma fatura e vai para uma conta cuja fatura já fechou, a linha diz "2 parcelas entram na fatura de
+  Nubank e já contam como pagas"; não aparece na parcela marcada como paga à mão ou tirada da fatura. Contam só as parcelas
+  cuja fatura é até o mês atual. O exemplo tem uma parcela e usa o singular.
 - Parcelas seguem a mesma ideia: "−" e "+" ao lado de "10×"; tocar no número abre a lista inteira.
 - Conta, De e Para continuam na folha, porque podem ser muitas.
 - Ao parcelar, o interruptor "Primeira parcela nesta fatura" já vem ligado ou desligado conforme o dia da compra e o
@@ -281,13 +296,15 @@ de layout são feitas aqui e depois levadas ao canvas.
   desmarcado. O detalhe diz "pagamento manual" ao lado da parcela.
   O interruptor só existe em conta com fatura; nas outras, as parcelas já são manuais.
 - Parcela da próxima fatura fica no Extrato na data dela, apagada e com o selo "fatura de jan". Não entra nas somas nem em
-  "A resolver" até o mês da fatura. Antes disso fica pendente e pode ser paga adiantado; no dia 1 do mês da fatura se
-  paga sozinha. Depois de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto
-  verde.
+  "A resolver". Antes do fechamento fica pendente e pode ser paga adiantado; no dia do fechamento se paga sozinha. Depois
+  de paga, conta no mês da fatura; no mês da compra continua apagada, com o mesmo selo e o visto verde. No mês da compra
+  vale sempre o selo "fatura de jan", com o cartão de seta; o cartão cinza com "a pagar" só aparece no mês da fatura. No
+  detalhe, o selo é o mesmo e a linha embaixo do valor traz a data: "Na fatura, conta como paga em 25/01".
 - No mês da fatura, essas parcelas vêm num grupo no fim da lista do Extrato, "Compras de novembro", depois do primeiro dia
   do mês: o foco fica nos lançamentos do mês aberto. O grupo tem o total à direita, a data da compra ("28 nov") na linha
-  de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e "na fatura" com o check cheio.
-  Desmarcar tira da fatura e a parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
+  de apoio (no celular, no lugar da categoria, que o ícone já mostra), o valor normal e a situação das outras parcelas:
+  "a pagar" com o cartão cinza até o fechamento e "na fatura" com o check cheio depois. Desmarcar tira da fatura e a
+  parcela volta a pendente, com o círculo de pagar. No detalhe da conta também ficam no fim.
 - **Várias moedas, sem conversão:** o app nunca soma moedas diferentes. Os totais usam só a moeda principal
   (em Ajustes). Em Contas, cada outra moeda tem o seu grupo, com o total quando há mais de uma conta; no Início
   aparece uma etiqueta por moeda com "fora do total", só quando ela tem saldo; "Só contas em R$" aparece nas Análises

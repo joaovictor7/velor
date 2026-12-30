@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 
 class FreeEditingUseCasesTest : BaseTest() {
 
-    private val statementAccount = account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1))
+    private val statementAccount = account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)
     private val accounts = FakeFinancialAccountRepository(
         listOf(account("a"), account("b"), statementAccount, account("usd", currency = "USD")),
     )

@@ -18,7 +18,7 @@ internal data class AdjustState(
     val shownDifferenceCents: Long? get() = differenceCents.takeUnless { input.prefilled && differenceCents == 0L }
 }
 
-internal data class MonthInstallments(val count: Int, val totalCents: Long, val onStatement: Boolean)
+internal data class MonthInstallments(val count: Int, val totalCents: Long)
 
 internal data class AccountDetailUiState(
     val status: DetailStatus = DetailStatus.Loading,

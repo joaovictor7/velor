@@ -5,7 +5,6 @@ import androidx.compose.ui.semantics.heading
 import app.velor.core.designsystem.component.empty.ErrorState
 import app.velor.core.designsystem.component.header.MonthPickerSheet
 import app.velor.feature.accounts.resources.account_installments_count
-import app.velor.feature.accounts.resources.account_installments_month
 import app.velor.feature.accounts.resources.account_installments_statement
 import app.velor.feature.accounts.resources.account_month_description
 import app.velor.feature.accounts.resources.account_pick_month
@@ -491,13 +490,7 @@ private fun MonthTitle(
 private fun InstallmentsRow(installments: MonthInstallments, currencyCode: String) {
     ListRow(
         modifier = Modifier.semantics(mergeDescendants = true) {},
-        title = stringResource(
-            if (installments.onStatement) {
-                Res.string.account_installments_statement
-            } else {
-                Res.string.account_installments_month
-            },
-        ),
+        title = stringResource(Res.string.account_installments_statement),
         subtitle = pluralStringResource(
             Res.plurals.account_installments_count,
             installments.count,

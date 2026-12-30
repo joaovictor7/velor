@@ -21,6 +21,7 @@ import app.velor.core.domain.finance.rule.SeriesScopeReach
 import app.velor.core.domain.finance.rule.canSettleEntry
 import app.velor.core.domain.finance.rule.countingMonth
 import app.velor.core.domain.finance.rule.installmentPurchaseTotals
+import app.velor.core.domain.finance.rule.seriesScopeReaches
 import app.velor.core.domain.finance.rule.signedEntryAmount
 import app.velor.core.domain.finance.rule.onlyOtherAccountId
 import app.velor.core.domain.finance.rule.earliestMonthlyStart
@@ -137,6 +138,8 @@ internal data class TransactionEditUiState(
     val saveIssue: SaveIssue? = null,
     val series: SeriesEditInfo? = null,
     val statementMoves: Int = 0,
+    val statementMovesAwait: Boolean = false,
+    val statementPaidAfterAwaiting: Int = 0,
     val statementChoice: Boolean? = null,
     val errorFocus: ErrorFocus? = null,
     val saveFailed: Boolean = false,
@@ -360,6 +363,9 @@ internal data class TransactionEditUiState(
 
     val installmentsCountingAsPaid get() = statementMoves
 
+    val keepsOutOfStatement
+        get() = payment == OccurrencePayment.PAID || payment == OccurrencePayment.PENDING && form.settledTouched
+
     fun withOccurrencePayment(accounts: List<FinancialAccount>): TransactionEditUiState {
         val info = series?.takeIf { it.thisOnly }
         val today = today
@@ -374,7 +380,11 @@ internal data class TransactionEditUiState(
         val choice = paymentFor(form.settled)
         val refused = form.settled && choice == OccurrencePayment.PENDING
         val chosen = if (form.settledTouched && (refused || choice == paymentFor(null))) {
-            form.copy(settled = initialForm.settled, settledTouched = false)
+            form.copy(
+                settled = initialForm.settled,
+                settledTouched = false,
+                settledChoice = initialForm.settledChoice,
+            )
         } else {
             form
         }
@@ -384,6 +394,25 @@ internal data class TransactionEditUiState(
             payment = payment,
             payable = paymentFor(true) != OccurrencePayment.PENDING,
         )
+    }
+
+    fun onDay(day: LocalDate, accounts: List<FinancialAccount>): TransactionEditUiState {
+        val next = copy(today = day)
+        val info = series ?: return next.withOccurrencePayment(accounts)
+        val reaches = seriesScopeReaches(info.stored, info.members, info.targetId, accounts, day) ?: info.reaches
+        val target = info.members.firstOrNull { it.id == info.targetId }
+        val accountId = initialForm.accountId
+        val date = initialForm.date
+        val settled = if (target == null || accountId == null || date == null) {
+            initialForm.settled
+        } else {
+            occurrencePaymentAfterEdit(target, accountId, date, null, accounts, day) != OccurrencePayment.PENDING
+        }
+        return next.copy(
+            series = info.copy(reaches = reaches),
+            form = if (form.settledTouched) form else form.copy(settled = settled),
+            initialForm = initialForm.copy(settled = settled),
+        ).withOccurrencePayment(accounts)
     }
 
     val purchaseTotals: InstallmentPurchaseTotals? by lazy {
@@ -428,7 +457,7 @@ internal data class TransactionEditUiState(
     }
 
     val offersAutoSettleChoice
-        get() = installmentStart != null && account(form.accountId)?.settleInstallmentsFrom != null
+        get() = installmentStart?.hasStatement == true
 
     val offersStatementChoice get() = installmentStart?.offersStatementChoice == true
 

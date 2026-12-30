@@ -842,13 +842,13 @@ class TransactionEditQuickEntryTest : BaseTest() {
         }
 
     @Test
-    fun `GIVEN installments bought on this statement WHEN the text is applied THEN the paid choice is left as it was`() {
+    fun `GIVEN installments awaiting this statement WHEN the text is applied THEN the first one is not paid without a tap`() {
         val vm = viewModel(accounts = cardAccounts(closingDay = 20))
 
         vm.write("mercado 3x 900 inter")
 
-        assertFalse(vm.uiState.value.firstInstallmentPaysAhead)
-        assertTrue(vm.form.settled)
+        assertTrue(vm.uiState.value.firstInstallmentPaysAhead)
+        assertFalse(vm.form.settled)
     }
 
     @Test

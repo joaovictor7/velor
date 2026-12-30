@@ -1,5 +1,6 @@
 package app.velor.core.designsystem.component.ledger
 
+import app.velor.core.designsystem.component.badge.enums.StatusType
 import app.velor.core.domain.finance.model.AccountKind
 import app.velor.core.domain.finance.model.FinancialAccount
 import app.velor.core.domain.finance.model.FinancialTransaction
@@ -261,7 +262,7 @@ class LedgerEntryFactoryStatementTest {
     fun `GIVEN a marked installment the statement settles WHEN in its month THEN it is on the invoice`() {
         val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
 
-        val entry = entry(installment(), today = LocalDate(2027, 1, 1), card = card)
+        val entry = entry(installment(), today = LocalDate(2027, 1, 31), card = card)
 
         assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
         assertNull(entry.statementMonth)
@@ -274,7 +275,7 @@ class LedgerEntryFactoryStatementTest {
 
         val entry = entry(
             installment(),
-            today = LocalDate(2027, 1, 1),
+            today = LocalDate(2027, 1, 31),
             shownMonth = YearMonth(2026, 12),
             card = card,
         )
@@ -282,5 +283,43 @@ class LedgerEntryFactoryStatementTest {
         assertEquals(LedgerEntryStatus.NextInvoicePaid, entry.status)
         assertEquals(1, entry.statementMonth)
         assertFalse(entry.canPay)
+    }
+
+    private val card = account.copy(settleInstallmentsFrom = LocalDate(2026, 12, 1), statementClosingDay = 31)
+
+    @Test
+    fun `GIVEN an installment of the statement WHEN the eve of the closing THEN it awaits the statement`() {
+        val entry = entry(installment(), today = LocalDate(2027, 1, 30), card = card)
+
+        assertEquals(LedgerEntryStatus.AwaitingStatement, entry.status)
+        assertEquals(StatusType.AwaitingStatement, entry.statusType())
+        assertEquals(StatusType.OutOfCalc, entry.copy(outOfCalc = true).statusType())
+    }
+
+    @Test
+    fun `GIVEN an installment of the statement WHEN the closing day arrives THEN it is on the invoice`() {
+        val entry = entry(installment(), today = LocalDate(2027, 1, 31), card = card)
+
+        assertEquals(LedgerEntryStatus.OnInvoice, entry.status)
+        assertEquals(StatusType.OnInvoice, entry.statusType())
+    }
+
+    @Test
+    fun `GIVEN an awaiting installment WHEN seen in the purchase month THEN it is on the next invoice`() {
+        val entry = entry(installment(), today = LocalDate(2027, 1, 1), shownMonth = YearMonth(2026, 12), card = card)
+
+        assertEquals(LedgerEntryStatus.NextInvoice, entry.status)
+        assertEquals(1, entry.statementMonth)
+    }
+
+    @Test
+    fun `GIVEN an installment paid by hand WHEN before the closing THEN it is settled and not awaiting`() {
+        val entry = entry(
+            installment(settled = true, onNextStatement = false, date = LocalDate(2027, 1, 10)),
+            today = LocalDate(2027, 1, 15),
+            card = card,
+        )
+
+        assertEquals(LedgerEntryStatus.Settled, entry.status)
     }
 }

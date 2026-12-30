@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 
 class InstallmentStartEquivalenceTest {
 
-    private val closingDays = listOf(10, 20, 31)
+    private val closingDays = listOf(10, TODAY.day, 20, 31)
     private val settleFromDates = listOf(
         null,
         LocalDate(2026, 5, 1),

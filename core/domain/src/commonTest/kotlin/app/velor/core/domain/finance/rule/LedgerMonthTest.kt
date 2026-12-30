@@ -1,5 +1,6 @@
 package app.velor.core.domain.finance.rule
 
+import kotlin.test.assertTrue
 import app.velor.core.domain.finance.TODAY
 import app.velor.core.domain.finance.account
 import app.velor.core.domain.finance.model.FinancialTransaction
@@ -68,7 +69,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN the option turned on in June WHEN reading statuses THEN installments before the option stay pending`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 6, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
 
         assertEquals(TransactionStatus.PENDING, ledger.status(installment("may", 5)))
@@ -77,7 +78,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN the option on WHEN reading statuses THEN a future month installment stays pending`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
 
         assertEquals(TransactionStatus.ON_STATEMENT, ledger.status(installment("april", 4)))
@@ -87,7 +88,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN the option on WHEN an installment was taken off the statement THEN it is pending again`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
 
         assertEquals(TransactionStatus.PENDING, ledger.status(installment("june", 6, autoSettle = false)))
@@ -95,7 +96,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN the option on WHEN reading the status of a non installment or a paid one THEN the option does not apply`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 4, 1), statementClosingDay = 10)
         val ledger = Ledger(listOf(acc), emptyList(), TODAY)
 
         assertEquals(TransactionStatus.PENDING, ledger.status(transaction("plain", date = LocalDate(2026, 6, 10))))
@@ -107,7 +108,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN an installment on the statement WHEN computing balance THEN it already leaves the balance`() {
-        val acc = account(openingBalanceCents = 50_000L, settleInstallmentsFrom = LocalDate(2026, 6, 1))
+        val acc = account(openingBalanceCents = 50_000L, settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)
         val ledger = Ledger(
             listOf(acc),
             listOf(installment("june", 6).copy(amountCents = -3_000L)),
@@ -120,7 +121,7 @@ class LedgerMonthTest : BaseTest() {
 
     @Test
     fun `GIVEN overdue current future and statement items WHEN resolving THEN lists the overdue and current pending by date`() {
-        val acc = account(settleInstallmentsFrom = LocalDate(2026, 6, 1))
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10)
         val ledger = Ledger(
             accounts = listOf(acc),
             transactions = listOf(
@@ -203,5 +204,59 @@ class LedgerMonthTest : BaseTest() {
         assertEquals(LocalDate(2026, 6, 30), ledger.countedEnd(TODAY))
         assertEquals(LocalDate(2026, 6, 30), ledger.countedEnd(LocalDate(2026, 6, 16)))
         assertEquals(LocalDate(2026, 8, 31), ledger.countedEnd(LocalDate(2026, 8, 2)))
+    }
+
+    private fun statementStatus(day: Int, today: LocalDate, month: Int = 6): TransactionStatus {
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = day)
+        return Ledger(listOf(acc), emptyList(), today).status(installment("p", month))
+    }
+
+    @Test
+    fun `GIVEN a closing day WHEN reading the status around it THEN it is paid from that day on`() {
+        assertEquals(TransactionStatus.PENDING, statementStatus(20, LocalDate(2026, 6, 19)))
+        assertEquals(TransactionStatus.ON_STATEMENT, statementStatus(20, LocalDate(2026, 6, 20)))
+        assertEquals(TransactionStatus.ON_STATEMENT, statementStatus(20, LocalDate(2026, 6, 21)))
+    }
+
+    @Test
+    fun `GIVEN a closing day of 31 WHEN the month is February THEN it closes on its last day`() {
+        assertEquals(TransactionStatus.PENDING, statementStatus(31, LocalDate(2026, 2, 27), month = 2))
+        assertEquals(TransactionStatus.ON_STATEMENT, statementStatus(31, LocalDate(2026, 2, 28), month = 2))
+    }
+
+    @Test
+    fun `GIVEN the option on without a closing day WHEN the months pass THEN nothing is paid by the statement`() {
+        val acc = account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = null)
+        val item = installment("p", 5)
+        val ledger = Ledger(listOf(acc), listOf(item), TODAY)
+
+        assertEquals(TransactionStatus.PENDING, ledger.status(item))
+        assertFalse(ledger.awaitsStatement(item))
+        assertEquals(0L, ledger.balance("a"))
+        assertEquals(listOf(item), ledger.toResolve())
+        assertTrue(ledger.isOverdue(item))
+    }
+
+    @Test
+    fun `GIVEN installments waiting for the statement WHEN reading what is due THEN only the forecast holds them`() {
+        val acc = account(
+            openingBalanceCents = 10_000L,
+            settleInstallmentsFrom = LocalDate(2026, 1, 1),
+            statementClosingDay = 20,
+        )
+        val earlier = installment("earlier", 6)
+        val onToday = transaction("today", date = TODAY, installmentNumber = 2, seriesId = "s")
+        val bill = transaction("bill", amountCents = -300L, date = LocalDate(2026, 6, 1))
+        val ledger = Ledger(listOf(acc), listOf(earlier, onToday, bill), TODAY)
+
+        assertTrue(ledger.awaitsStatement(earlier))
+        assertTrue(ledger.awaitsStatement(onToday))
+        assertEquals(listOf(bill), ledger.toResolve())
+        assertEquals(listOf(CurrencyAmount("BRL", -300L)), ledger.toResolveTotals())
+        assertFalse(ledger.isOverdue(earlier))
+        assertFalse(ledger.isDueToday(onToday))
+        assertEquals(LocalDate(2026, 6, 20), ledger.dueDate(earlier))
+        assertEquals(10_000L, ledger.balance("a"))
+        assertEquals(7_700L, ledger.forecastBalance("a"))
     }
 }

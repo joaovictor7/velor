@@ -90,6 +90,7 @@
     <string name="detail_title">Transaction</string>
     <string name="detail_see_sync">See sync</string>
     <string name="detail_on_statement_note">On the statement, already counted as paid</string>
+    <string name="detail_awaits_statement_note">On the statement, counts as paid on %1$s</string>
     <string name="detail_not_found">Transaction not found</string>
     <string name="detail_date">Date</string>
     <string name="detail_account">Account</string>
@@ -142,6 +143,14 @@
     <plurals name="tx_series_to_statement">
         <item quantity="one">%1$d pending installment goes on the statement of %2$s: it leaves To resolve and counts as paid.</item>
         <item quantity="other">%1$d pending installments go on the statement of %2$s: they leave To resolve and count as paid.</item>
+    </plurals>
+    <plurals name="tx_series_to_statement_awaiting">
+        <item quantity="one">%1$d pending installment goes on the statement of %2$s: it leaves To resolve and counts as paid from the closing day on.</item>
+        <item quantity="other">%1$d pending installments go on the statement of %2$s: they leave To resolve and count as paid from the closing day on.</item>
+    </plurals>
+    <plurals name="tx_series_statement_already_paid">
+        <item quantity="one">%1$d installment goes on the statement of %2$s and already counts as paid.</item>
+        <item quantity="other">%1$d installments go on the statement of %2$s and already count as paid.</item>
     </plurals>
     <string name="tx_settled_first_installment">Paid the 1st</string>
     <string name="tx_settled_first_expense">Paid the 1st</string>

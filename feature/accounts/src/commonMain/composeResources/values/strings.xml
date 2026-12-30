@@ -54,7 +54,6 @@
     <string name="account_pick_month">Choose month</string>
     <string name="account_month_description">%1$s %2$d</string>
     <string name="account_installments_statement">Installments on the statement</string>
-    <string name="account_installments_month">Installments this month</string>
     <plurals name="account_installments_count">
         <item quantity="one">%1$d installment</item>
         <item quantity="other">%1$d installments</item>
@@ -72,8 +71,10 @@
     <string name="edit_statement_value_day">Day %1$d</string>
     <string name="edit_statement_hint_none">Optional, only for installments.</string>
     <string name="edit_statement_hint_day">Only for installment purchases.</string>
-    <string name="edit_statement_turns_on">When you save, this month's pending installments start to count as paid, on the statement. Recurring ones stay normal.</string>
+    <string name="edit_statement_turns_on">When you save, this month's pending installments go on the statement and count as paid from the closing day on. Recurring ones stay normal.</string>
     <string name="edit_statement_turns_off">When you save, the installments that were on the statement stay as paid and the next ones go back to being marked by hand.</string>
+    <string name="edit_statement_back_to_pending">When you save, this month's installments go back to pending until the closing day.</string>
+    <string name="edit_statement_becomes_paid">When you save, this month's installments start to count as paid.</string>
     <string name="account_badge_closing">closes day %1$d</string>
     <string name="account_closing_day">statement closes day %1$d</string>
 </resources>

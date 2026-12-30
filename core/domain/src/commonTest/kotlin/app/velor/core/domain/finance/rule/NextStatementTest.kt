@@ -25,11 +25,13 @@ import kotlin.test.assertTrue
 
 class NextStatementTest {
 
-    private val card = account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20)
+    private val card = account("a", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 1)
     private val plain = account("plain")
-    private val usd = account("usd", currency = "USD", settleInstallmentsFrom = LocalDate(2026, 1, 1))
+    private val usd = account(
+        "usd", currency = "USD", settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 1,
+    )
     private val hidden = account(
-        "hidden", includeInTotal = false, settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 20,
+        "hidden", includeInTotal = false, settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 1,
     )
     private val food = Category("c", "Food", "FO", CategoryFlow.EXPENSE, createdAt = NOW, updatedAt = NOW)
 
@@ -57,7 +59,10 @@ class NextStatementTest {
         assertEquals(month(2027, 1), parcel(1, LocalDate(2026, 12, 20)).countingMonth)
         assertEquals(month(2026, 12), parcel(1, LocalDate(2026, 12, 20), marked = false).countingMonth)
         assertEquals(month(2026, 2), countingMonth(LocalDate(2026, 1, 31), onNextStatement = true))
-        assertEquals(LocalDate(2026, 2, 28), parcel(1, LocalDate(2026, 1, 31)).dueDate)
+        assertEquals(
+            LocalDate(2026, 2, 28),
+            ledger(TODAY).dueDate(parcel(1, LocalDate(2026, 1, 31), accountId = "plain")),
+        )
         assertEquals(LocalDate(2026, 2, 1), parcel(1, LocalDate(2026, 1, 31)).countingDate)
     }
 
@@ -157,7 +162,7 @@ class NextStatementTest {
         val parcels = (1..3).map { parcel(it, LocalDate(2027, it, 10), marked = false) }
         val off = withoutInstallmentSettlement(card, parcels, LocalDate(2027, 1, 5), NOW)
         val today = LocalDate(2027, 3, 3)
-        val on = off.account.withInstallmentSettlement(today, NOW)
+        val on = off.account.copy(statementClosingDay = 1).withInstallmentSettlement(today, NOW)
         val written = parcels.map { parcel -> off.settledInstallments.firstOrNull { it.id == parcel.id } ?: parcel }
         val ledger = Ledger(listOf(on), written, today)
 
@@ -373,7 +378,7 @@ class NextStatementTest {
             "a", listOf(card, plain), LocalDate(2026, 7, 15),
         )
 
-        assertEquals(2, count)
+        assertEquals(StatementMoves(count = 2, awaiting = false), count)
     }
 
     @Test

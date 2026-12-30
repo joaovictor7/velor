@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class EntryOutcomeTest {
 
     private fun ledger(vararg transactions: app.velor.core.domain.finance.model.FinancialTransaction) =
-        Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 1, 1))), transactions.toList(), TODAY)
+        Ledger(listOf(account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = 10)), transactions.toList(), TODAY)
 
     @Test
     fun `GIVEN a paid entry WHEN reading the outcome THEN it is paid and not payable`() {
@@ -106,5 +106,70 @@ class EntryOutcomeTest {
 
         assertEquals(EntryState.ON_STATEMENT, outcome.state)
         assertNull(outcome.due)
+    }
+
+    private fun parcel(
+        date: LocalDate = LocalDate(2026, 6, 10),
+        settled: Boolean = false,
+        autoSettle: Boolean = true,
+        onNextStatement: Boolean = false,
+        excluded: Boolean = false,
+    ) = transaction(
+        "t", date = date, settled = settled, seriesId = "s", installmentNumber = 1, autoSettle = autoSettle,
+        onNextStatement = onNextStatement, excludedFromTotals = excluded,
+    )
+
+    private fun outcome(item: app.velor.core.domain.finance.model.FinancialTransaction, closingDay: Int? = 20) =
+        Ledger(
+            listOf(account(settleInstallmentsFrom = LocalDate(2026, 1, 1), statementClosingDay = closingDay)),
+            listOf(item),
+            TODAY,
+        ).outcomeOf(item)
+
+    @Test
+    fun `GIVEN an installment waiting for the statement WHEN reading the outcome THEN it tells the closing date`() {
+        val outcome = outcome(parcel())
+
+        assertEquals(EntryState.PENDING, outcome.state)
+        assertEquals(EntryDue.STATEMENT, outcome.due)
+        assertEquals(LocalDate(2026, 6, 20), outcome.awaitedStatementDate)
+        assertFalse(outcome.dueToday)
+        assertTrue(outcome.canPay)
+    }
+
+    @Test
+    fun `GIVEN an installment on the next statement WHEN reading the outcome THEN it awaits that statement`() {
+        val outcome = outcome(parcel(onNextStatement = true))
+
+        assertTrue(outcome.countsLater)
+        assertEquals(LocalDate(2026, 7, 20), outcome.awaitedStatementDate)
+    }
+
+    @Test
+    fun `GIVEN a waiting installment left out of the totals WHEN reading the outcome THEN it still awaits`() {
+        assertEquals(LocalDate(2026, 6, 20), outcome(parcel(excluded = true)).awaitedStatementDate)
+    }
+
+    @Test
+    fun `GIVEN installments the statement does not settle WHEN reading the outcome THEN no date is awaited`() {
+        val paid = outcome(parcel(settled = true))
+        val byHand = outcome(parcel(autoSettle = false))
+        val withoutDay = outcome(parcel(), closingDay = null)
+
+        assertEquals(EntryState.PAID, paid.state)
+        assertNull(paid.awaitedStatementDate)
+        listOf(byHand, withoutDay).forEach {
+            assertEquals(EntryState.OVERDUE, it.state)
+            assertNull(it.awaitedStatementDate)
+        }
+    }
+
+    @Test
+    fun `GIVEN the closing day is today WHEN reading the outcome THEN it is on the statement`() {
+        val outcome = outcome(parcel(), closingDay = TODAY.day)
+
+        assertEquals(EntryState.ON_STATEMENT, outcome.state)
+        assertNull(outcome.due)
+        assertNull(outcome.awaitedStatementDate)
     }
 }

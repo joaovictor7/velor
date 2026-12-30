@@ -124,6 +124,7 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN an installment on the next statement WHEN its month is the current one THEN it is on the statement`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
             purchase(id = "plain", accountId = "plain", date = LocalDate(2026, 5, 20))
             val marked = installmentId(1)
@@ -161,6 +162,7 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN a marked installment in its statement month WHEN taken off THEN it can be paid from the detail`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
             val id = installmentId(1)
             val first = viewModel(id)
@@ -263,6 +265,7 @@ class TransactionDetailStatementTest : BaseTest() {
     @Test
     fun `GIVEN a marked installment in its statement month WHEN opened THEN it has no statement month of its own`() =
         runTest {
+            clock.today = LocalDate(2026, 6, 20)
             purchase(date = LocalDate(2026, 5, 20), nextStatement = true)
 
             val entry = viewModel(installmentId(1)).uiState.value.entry!!
@@ -290,6 +293,51 @@ class TransactionDetailStatementTest : BaseTest() {
         val state = viewModel(installmentId(2)).uiState.value
 
         assertFalse(state.paidByHand)
+    }
+
+    @Test
+    fun `GIVEN an installment before the closing WHEN opened THEN it says when the statement counts it as paid`() =
+        runTest {
+            purchase(date = LocalDate(2026, 6, 10))
+
+            val state = viewModel(installmentId(1)).uiState.value
+
+            assertEquals(LedgerEntryStatus.AwaitingStatement, state.entry!!.status)
+            assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+        }
+
+    @Test
+    fun `GIVEN an installment on the next statement WHEN opened THEN the date is the one of that statement`() =
+        runTest {
+            purchase(date = TEST_TODAY, nextStatement = true)
+
+            val state = viewModel(installmentId(1)).uiState.value
+
+            assertEquals(LocalDate(2026, 7, 20), state.outcome!!.awaitedStatementDate)
+        }
+
+    @Test
+    fun `GIVEN an installment out of the calculations WHEN opened THEN it still awaits the statement`() =
+        runTest {
+            purchase(date = LocalDate(2026, 6, 10))
+            val id = installmentId(1)
+            transactions.upsert(transactions.get(id)!!.copy(excludedFromTotals = true))
+
+            val state = viewModel(id).uiState.value
+
+            assertEquals(LocalDate(2026, 6, 20), state.outcome!!.awaitedStatementDate)
+        }
+
+    @Test
+    fun `GIVEN nothing that awaits WHEN opened THEN there is no statement date`() = runTest {
+        purchase(date = LocalDate(2026, 6, 10), accountId = "plain")
+        purchase(id = "paid", date = LocalDate(2026, 6, 10))
+        transactions.upsert(transactions.get(installmentId(1, "paid"))!!.copy(settled = true))
+        purchase(id = "closed", date = LocalDate(2026, 5, 10))
+
+        listOf(installmentId(1), installmentId(1, "paid"), installmentId(1, "closed")).forEach {
+            assertNull(viewModel(it).uiState.value.outcome!!.awaitedStatementDate)
+        }
     }
 
     private class GatedTransactions(

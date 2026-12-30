@@ -111,7 +111,7 @@
       "page": "celular"
     },
     "CarregandoExtrato.dc.html": {
-      "x": 3290,
+      "x": 4230,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -710,8 +710,17 @@
       "is_interactive": true,
       "page": "celular"
     },
-    "ParcelaProxima.dc.html": {
+    "ParcelaFatura.dc.html": {
       "x": 2350,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Parcela · aguarda a fatura",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "ParcelaProxima.dc.html": {
+      "x": 2820,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -719,8 +728,17 @@
       "is_interactive": true,
       "page": "celular"
     },
+    "ParcelaNaFatura.dc.html": {
+      "x": 3290,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "Parcela · na fatura",
+      "is_interactive": true,
+      "page": "celular"
+    },
     "ExtratoFaturaAnterior.dc.html": {
-      "x": 2820,
+      "x": 3760,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -900,7 +918,7 @@
       "page": "web"
     },
     "PagarVencido.dc.html": {
-      "x": 3760,
+      "x": 4700,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -909,7 +927,7 @@
       "page": "celular"
     },
     "ExtratoDeslizar.dc.html": {
-      "x": 4230,
+      "x": 5170,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -918,7 +936,7 @@
       "page": "celular"
     },
     "ExtratoNovembro.dc.html": {
-      "x": 4700,
+      "x": 5640,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -999,7 +1017,7 @@
       "page": "celular"
     },
     "CarregandoDetalhe.dc.html": {
-      "x": 5170,
+      "x": 6110,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -1206,7 +1224,7 @@
       "page": "web"
     },
     "DetalheTags.dc.html": {
-      "x": 5640,
+      "x": 6580,
       "y": 3492,
       "w": 390,
       "h": 844,
@@ -1469,7 +1487,7 @@
       "kind": "section",
       "x": -80,
       "y": 3412,
-      "w": 6190,
+      "w": 7130,
       "h": 1004,
       "name": "4 · Extrato",
       "page": "celular"
@@ -1689,7 +1707,9 @@
     "ExtratoBusca.dc.html",
     "ExtratoResolver.dc.html",
     "LancamentoDetalhe.dc.html",
+    "ParcelaFatura.dc.html",
     "ParcelaProxima.dc.html",
+    "ParcelaNaFatura.dc.html",
     "ExtratoFaturaAnterior.dc.html",
     "CarregandoExtrato.dc.html",
     "PagarVencido.dc.html",

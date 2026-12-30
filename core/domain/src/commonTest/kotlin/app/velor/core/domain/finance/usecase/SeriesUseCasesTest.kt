@@ -43,8 +43,8 @@ class SeriesUseCasesTest : BaseTest() {
     private val accounts = FakeFinancialAccountRepository(
         listOf(
             account("a"),
-            account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1)),
-            account("wide", settleInstallmentsFrom = LocalDate(2023, 1, 1)),
+            account("card", settleInstallmentsFrom = LocalDate(2026, 6, 1), statementClosingDay = 10),
+            account("wide", settleInstallmentsFrom = LocalDate(2023, 1, 1), statementClosingDay = 10),
             account("old", archived = true),
         ),
     )

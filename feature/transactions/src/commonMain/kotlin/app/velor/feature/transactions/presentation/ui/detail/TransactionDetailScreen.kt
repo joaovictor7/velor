@@ -48,6 +48,7 @@ import app.velor.core.designsystem.component.text.Text
 import app.velor.core.designsystem.component.text.enums.TextVariant
 import app.velor.core.designsystem.composition.LocalPrivacy
 import app.velor.core.designsystem.theme.VelorTheme
+import app.velor.core.designsystem.util.dayMonthText
 import app.velor.core.designsystem.util.shortWeekdayName
 import app.velor.core.designsystem.util.DEFAULT_CURRENCY_CODE
 import app.velor.core.designsystem.util.formatMoney
@@ -79,6 +80,7 @@ import app.velor.feature.transactions.resources.detail_mark_paid
 import app.velor.feature.transactions.resources.detail_mark_pending
 import app.velor.feature.transactions.resources.detail_mark_received
 import app.velor.feature.transactions.resources.detail_not_found
+import app.velor.feature.transactions.resources.detail_awaits_statement_note
 import app.velor.feature.transactions.resources.detail_on_statement_note
 import app.velor.feature.transactions.resources.detail_repetition
 import app.velor.feature.transactions.resources.detail_take_off_statement
@@ -315,12 +317,15 @@ private fun DetailContent(
                     }
                 }
             }
-            if (entry.status == LedgerEntryStatus.OnInvoice) {
-                Text(
-                    text = stringResource(Res.string.detail_on_statement_note),
-                    variant = TextVariant.BodySmall,
-                    color = colors.muted,
-                )
+            val awaitedDate = outcome?.awaitedStatementDate
+            val statementNote = when {
+                entry.status == LedgerEntryStatus.OnInvoice -> stringResource(Res.string.detail_on_statement_note)
+                awaitedDate != null ->
+                    stringResource(Res.string.detail_awaits_statement_note, dayMonthText(awaitedDate))
+                else -> null
+            }
+            if (statementNote != null) {
+                Text(text = statementNote, variant = TextVariant.BodySmall, color = colors.muted)
             }
         }
         Column {
