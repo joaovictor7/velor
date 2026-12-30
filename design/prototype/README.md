@@ -12,6 +12,7 @@ de layout são feitas aqui e depois levadas ao canvas.
   mostra a web aberta no celular.
 - `AppEscuro.dc.html` e os demais quadros de 390 × 844: atalhos que abrem o `App` já numa tela
   específica, com `start` definido.
+- `WebAbertura.dc.html`: base dos quadros da abertura da web, fora do `App`. `dark`, `w` e `h` definem o tema e o tamanho.
 - `Main.dc.html` e `Navegacao.dc.html`: estudos de paleta e de navegação. As opções escolhidas
   estão marcadas.
 
@@ -87,6 +88,11 @@ de layout são feitas aqui e depois levadas ao canvas.
   os botões ficam embaixo. Nas boas-vindas, são 5 lançamentos e o gráfico em qualquer largura: como a página rola
   inteira, em tela baixa os botões que não couberem aparecem ao rolar. Em janela larga, a coluna azul fica parada e só o
   formulário rola. Quadros: `LoginPequeno` (360 × 640) e `LoginWebCelular` (375 × 560, com "Manter conectado").
+- **Abertura da web:** a página abre com a marca no centro, sobre o fundo do tema do sistema, com o mesmo desenho, as
+  mesmas cores e quase o mesmo tamanho da abertura do Android (96 × 128), sem nome, texto ou barra de progresso. O
+  esqueleto da tela é o único "carregando". Depois de 4 s, só a barra verde da marca clareia e volta, devagar, para a
+  espera longa não parecer travada; com movimento reduzido, nada se mexe. A marca sai de uma vez, sem animação, quando a
+  primeira tela está desenhada. Quadros: `WebAbertura`, `WebAberturaEscuro` e `AberturaWebCelular`.
 - **Teclado no computador:** N abre Lançar em Saída, 1 a 4 trocam de tela e Esc fecha o que está aberto. No Extrato e nas
   Análises, ← abre o mês anterior e → o próximo, em qualquer largura da web, sempre que as setas do mês estão na tela: a
   troca é direta, sem deslize, uma por toque, mesmo segurando a tecla. Não valem com Ctrl, Alt, Shift ou Command, nem com
