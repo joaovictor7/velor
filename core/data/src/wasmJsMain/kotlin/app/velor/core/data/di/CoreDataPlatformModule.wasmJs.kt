@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import app.velor.core.common.application.ApplicationRunner
 import app.velor.core.common.provider.FirebaseAvailability
 import app.velor.core.common.provider.NetworkProvider
+import app.velor.core.data.alert.UnsupportedAlertRepository
+import app.velor.core.data.alert.UnsupportedAlertScheduler
 import app.velor.core.data.background.BackgroundScheduler
 import app.velor.core.data.background.UnsupportedBackgroundScheduler
 import app.velor.core.data.datastore.APP_PREFERENCES_QUALIFIER
@@ -22,6 +24,8 @@ import app.velor.core.data.memory.MemoryTransactionSeriesRepository
 import app.velor.core.data.provider.NetworkProviderImpl
 import app.velor.core.data.repository.WebUserDataEraser
 import app.velor.core.data.sync.BrowserSyncApplicationRunner
+import app.velor.core.domain.finance.provider.AlertScheduler
+import app.velor.core.domain.finance.repository.AlertRepository
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.FinanceDataRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
@@ -54,6 +58,8 @@ internal actual val coreDataPlatformModule: Module = module {
     singleOf(::MemoryFinanceDataRepository) bind FinanceDataRepository::class
     singleOf(::MemoryLedgerReadingRepository) bind LedgerReadingRepository::class
     singleOf(::MemorySyncLocalStore) bind SyncLocalStore::class
+    singleOf(::UnsupportedAlertRepository) bind AlertRepository::class
+    singleOf(::UnsupportedAlertScheduler) bind AlertScheduler::class
     singleOf(::WebUserDataEraser) bind UserDataEraser::class
     singleOf(::NetworkProviderImpl) bind NetworkProvider::class
     singleOf(::FirebaseAvailabilityImpl) bind FirebaseAvailability::class

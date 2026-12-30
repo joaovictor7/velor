@@ -135,4 +135,7 @@
     <string name="category_icon_yield">Chart</string>
     <string name="category_icon_other">Blocks</string>
     <string name="category_icon_tag">Tag</string>
+    <string name="notifications_off_title">Notifications are off on this device</string>
+    <string name="notifications_off_text">Without them, alerts only show up inside the app.</string>
+    <string name="notifications_off_turn_on">Turn on notifications</string>
 </resources>

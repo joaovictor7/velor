@@ -35,4 +35,21 @@ class ListRowUiTest {
 
         onNode(button).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
     }
+
+    @Test
+    fun anUnreadRowSaysItIsUnread() = phoneUiTest {
+        setThemedContent { ListRow(title = NAME, attention = true, attentionDescription = "unread", onClick = { }) }
+        val button = hasClickAction() and hasText(NAME)
+
+        awaitNode(button and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "unread"))
+    }
+
+    @Test
+    fun aReadRowDoesNotSayItEvenWithTheDescription() = phoneUiTest {
+        setThemedContent { ListRow(title = NAME, attention = false, attentionDescription = "unread", onClick = { }) }
+        val button = hasClickAction() and hasText(NAME)
+        awaitNode(button)
+
+        onNode(button).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+    }
 }

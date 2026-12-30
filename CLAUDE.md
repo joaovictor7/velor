@@ -110,4 +110,5 @@ Leia só o necessário: os arquivos de `docs/` têm linhas longas, uma por tópi
 | 27 | Exportar e importar | `docs/data-exchange.md` |
 | 28 | Perfil e conta | `docs/profile.md` |
 | 29 | Análises | `docs/insights.md` |
+| 30 | Notificações locais | `docs/notifications.md` |
 | | Protótipo das telas | `design/prototype/README.md` |

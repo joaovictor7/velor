@@ -1,6 +1,10 @@
 package app.velor.feature.home.presentation.ui.home.viewmodel
 
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.emptyFlow
+import app.velor.feature.home.presentation.FakeAlertPreferencesRepository
+import app.velor.core.router.navkey.home.NotificationsNavKey
+import app.velor.core.domain.finance.repository.AlertPreferencesRepository
 import app.velor.core.analytic.sender.AnalyticSender
 import app.velor.core.designsystem.component.ledger.LedgerEntryStatus
 import app.velor.core.designsystem.component.pace.enums.Pace
@@ -100,6 +104,9 @@ class HomeViewModelTest : BaseTest() {
         institutions: InstitutionRepository = FakeInstitutionRepository(),
         principal: Flow<String> = flowOf("BRL"),
         resumeSync: Flow<Boolean> = flowOf(false),
+        alertsSupported: Boolean = false,
+        unreadAlerts: Flow<Int> = emptyFlow(),
+        alertPreferences: AlertPreferencesRepository? = null,
     ) = HomeViewModel(
         analyticSender = analyticSender,
         observeLedger = ObserveLedgerUseCase(
@@ -122,6 +129,9 @@ class HomeViewModelTest : BaseTest() {
         messenger = messenger,
         computation = dispatcher,
         asyncTaskUtils = AsyncTaskUtils(analyticSender, HomeScreenAnalytic),
+        alertsSupported = alertsSupported,
+        unreadAlerts = unreadAlerts,
+        alertPreferences = alertPreferences,
     )
 
     private suspend fun givenAccount(balanceCents: Long = 100_000L) {
@@ -1028,5 +1038,83 @@ class HomeViewModelTest : BaseTest() {
         assertEquals(HomeStatus.Ready, viewModel.uiState.value.status)
         assertEquals(100_000L, viewModel.uiState.value.balanceCents)
         assertFalse(viewModel.uiState.value.animateEntry)
+    }
+
+    @Test
+    fun `GIVEN unread alerts WHEN the count changes THEN the state follows it`() {
+        val unread = MutableStateFlow(3)
+        val viewModel = viewModel(alertsSupported = true, unreadAlerts = unread)
+        assertEquals(3, viewModel.uiState.value.unreadAlerts)
+
+        unread.value = 0
+
+        assertEquals(0, viewModel.uiState.value.unreadAlerts)
+    }
+
+    @Test
+    fun `GIVEN a count that failed to load WHEN retrying THEN the count is read again`() {
+        var attempts = 0
+        val viewModel = viewModel(
+            alertsSupported = true,
+            unreadAlerts = flow {
+                if (attempts++ == 0) error("disk")
+                emit(4)
+            },
+        )
+        assertEquals(0, viewModel.uiState.value.unreadAlerts)
+
+        viewModel.retry()
+
+        assertEquals(4, viewModel.uiState.value.unreadAlerts)
+    }
+
+    @Test
+    fun `GIVEN the bell WHEN tapped THEN the notifications area opens`() = runTest {
+        val viewModel = viewModel(alertsSupported = true)
+
+        viewModel.uiEvent.test {
+            viewModel.executeIntent(HomeIntent.OpenNotifications)
+
+            assertEquals(HomeUiEvent.NavigateTo(NavigationModel(NotificationsNavKey)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `GIVEN something to notify WHEN the explanation was never shown THEN it is asked only once`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("later", date = LocalDate(2026, 6, 20), settled = false))
+        val alertPreferences = FakeAlertPreferencesRepository()
+        val viewModel = viewModel(alertsSupported = true, alertPreferences = alertPreferences)
+        assertTrue(viewModel.uiState.value.explanationPending)
+
+        viewModel.executeIntent(HomeIntent.NotificationsExplained)
+
+        assertFalse(viewModel.uiState.value.explanationPending)
+        assertTrue(alertPreferences.explanationShown.value)
+        val again = viewModel(alertsSupported = true, alertPreferences = alertPreferences)
+        assertFalse(again.uiState.value.explanationPending)
+    }
+
+    @Test
+    fun `GIVEN nothing to notify or no support WHEN created THEN the explanation is not asked`() = runTest {
+        givenAccount()
+        transactions.upsert(testTransaction("spent"))
+        val idle = viewModel(alertsSupported = true, alertPreferences = FakeAlertPreferencesRepository())
+        assertFalse(idle.uiState.value.explanationPending)
+
+        transactions.upsert(testTransaction("later", date = LocalDate(2026, 6, 20), settled = false))
+
+        assertTrue(idle.uiState.value.explanationPending)
+        val unsupported = viewModel(alertPreferences = FakeAlertPreferencesRepository())
+        assertFalse(unsupported.uiState.value.explanationPending)
+    }
+
+    @Test
+    fun `GIVEN a card with a closing day WHEN created THEN the explanation is asked`() = runTest {
+        accounts.upsert(testAccount("card").copy(statementClosingDay = 10))
+
+        val viewModel = viewModel(alertsSupported = true, alertPreferences = FakeAlertPreferencesRepository())
+
+        assertTrue(viewModel.uiState.value.explanationPending)
     }
 }

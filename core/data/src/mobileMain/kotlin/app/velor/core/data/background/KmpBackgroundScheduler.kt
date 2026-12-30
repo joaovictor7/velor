@@ -18,12 +18,13 @@ internal class KmpBackgroundScheduler(
         workerClassName = request.workerKey,
         constraints = request.constraints.toLibConstraints(),
         inputJson = null,
-        policy = ExistingPolicy.KEEP,
+        policy = if (request.trigger is BackgroundTrigger.Once) ExistingPolicy.REPLACE else ExistingPolicy.KEEP,
     ).toScheduleResult()
 
     override fun cancel(id: String) = scheduler.cancel(id)
 
     private fun BackgroundTrigger.toTaskTrigger(): TaskTrigger = when (this) {
+        BackgroundTrigger.Once -> TaskTrigger.OneTime()
         is BackgroundTrigger.Periodic -> TaskTrigger.Periodic(
             intervalMs = interval.inWholeMilliseconds,
             initialDelayMs = initialDelay.inWholeMilliseconds,

@@ -9,6 +9,7 @@ import app.velor.core.data.provider.DispatcherProviderImpl
 import app.velor.core.data.provider.FinanceClockImpl
 import app.velor.core.data.provider.IdGeneratorImpl
 import app.velor.core.data.provider.LegalDocumentsProviderImpl
+import app.velor.core.data.repository.AlertPreferencesRepositoryImpl
 import app.velor.core.data.repository.AppPreferencesRepositoryImpl
 import app.velor.core.data.repository.BffEndpointRepositoryImpl
 import app.velor.core.data.repository.InstitutionRepositoryImpl
@@ -16,6 +17,7 @@ import app.velor.core.data.repository.PrincipalCurrencyRepositoryImpl
 import app.velor.core.data.repository.SystemBarsThemeRepositoryImpl
 import app.velor.core.domain.finance.provider.FinanceClock
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.AlertPreferencesRepository
 import app.velor.core.domain.finance.repository.FinanceStorage
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.PrincipalCurrencyRepository
@@ -44,6 +46,7 @@ private val coreDataCommonModule = module {
 
     singleOf(::SystemBarsThemeRepositoryImpl) bind SystemBarsThemeRepository::class
     singleOf(::AppPreferencesRepositoryImpl) bind AppPreferencesRepository::class
+    singleOf(::AlertPreferencesRepositoryImpl) bind AlertPreferencesRepository::class
     singleOf(::BffEndpointRepositoryImpl) bind BffEndpointRepository::class
     singleOf(::PrincipalCurrencyRepositoryImpl) binds arrayOf(
         PrincipalCurrencyRepository::class,

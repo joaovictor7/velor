@@ -12,6 +12,7 @@ import app.velor.core.domain.finance.model.Category
 import app.velor.core.domain.finance.model.Institution
 import app.velor.core.domain.finance.model.TransactionSeries
 import app.velor.core.domain.finance.provider.IdGenerator
+import app.velor.core.domain.finance.repository.AlertPreferencesRepository
 import app.velor.core.domain.finance.repository.CategoryRepository
 import app.velor.core.domain.finance.repository.InstitutionRepository
 import app.velor.core.domain.finance.repository.observeByIspb
@@ -37,6 +38,7 @@ import app.velor.core.router.enums.RootTabSlot
 import app.velor.core.router.model.NavigationModel
 import app.velor.core.router.navkey.accounts.AccountDetailNavKey
 import app.velor.core.router.navkey.accounts.AccountEditNavKey
+import app.velor.core.router.navkey.home.NotificationsNavKey
 import app.velor.core.router.navkey.insights.InsightsNavKey
 import app.velor.core.router.navkey.settings.SettingsNavKey
 import app.velor.core.router.navkey.transactions.LedgerFilter
@@ -84,11 +86,14 @@ internal class HomeViewModel(
     private val computation: CoroutineDispatcher,
     private val asyncTaskUtils: AsyncTaskUtils,
     syncAttention: Flow<Boolean> = emptyFlow(),
+    private val alertsSupported: Boolean = false,
+    private val unreadAlerts: Flow<Int> = emptyFlow(),
+    private val alertPreferences: AlertPreferencesRepository? = null,
 ) : BaseViewModel(), UiState<HomeUiState>, UiEvent<HomeUiEvent>, HomeIntentReceiver {
 
     override val intentReceiver = this
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val _uiState = MutableStateFlow(HomeUiState(alertsSupported = alertsSupported))
     override val uiState = _uiState.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<HomeUiEvent>()
@@ -96,10 +101,15 @@ internal class HomeViewModel(
 
     private var observeJob: Job? = null
     private var syncAttention = false
+    private var unreadCount = 0
+    private var unreadJob: Job? = null
+    private var explanationShown = true
 
     init {
         observe()
         observeSyncAttention(syncAttention)
+        observeUnreadAlerts()
+        observeExplanation()
     }
 
     override fun sendOpenScreenAnalytic() {
@@ -113,6 +123,7 @@ internal class HomeViewModel(
     override fun retry() {
         _uiState.update { it.setLoading() }
         observe()
+        observeUnreadAlerts()
     }
 
     override fun entryAnimationShown() {
@@ -120,6 +131,16 @@ internal class HomeViewModel(
     }
 
     override fun openSettings() = navigate(SettingsNavKey)
+
+    override fun openNotifications() = navigate(NotificationsNavKey)
+
+    override fun notificationsExplained() {
+        explanationShown = true
+        _uiState.update { it.copy(explanationShown = true) }
+        viewModelScope.launch {
+            asyncTaskUtils.runAsyncTask { alertPreferences?.markExplanationShown() }
+        }
+    }
 
     override fun setHideValues(hidden: Boolean) {
         viewModelScope.launch {
@@ -203,6 +224,9 @@ internal class HomeViewModel(
                 _uiState.update {
                     state?.copy(
                         syncAttention = syncAttention,
+                        alertsSupported = alertsSupported,
+                        unreadAlerts = unreadCount,
+                        explanationShown = explanationShown,
                         overduePayment = it.overduePayment,
                         animateEntry = it.animateEntry,
                     )?.refreshOverduePayment() ?: it.setLoading()
@@ -216,6 +240,26 @@ internal class HomeViewModel(
             asyncTaskUtils.runFlowTask(flow = attention) { current ->
                 syncAttention = current
                 _uiState.update { it.copy(syncAttention = current) }
+            }
+        }
+    }
+
+    private fun observeUnreadAlerts() {
+        unreadJob?.cancel()
+        unreadJob = viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = unreadAlerts) { current ->
+                unreadCount = current
+                _uiState.update { it.copy(unreadAlerts = current) }
+            }
+        }
+    }
+
+    private fun observeExplanation() {
+        val preferences = alertPreferences ?: return
+        viewModelScope.launch {
+            asyncTaskUtils.runFlowTask(flow = preferences.explanationShown) { shown ->
+                explanationShown = shown
+                _uiState.update { it.copy(explanationShown = shown) }
             }
         }
     }
@@ -244,6 +288,8 @@ internal class HomeViewModel(
             status = HomeStatus.Ready,
             today = ledger.today,
             hasAccounts = activeAccounts.isNotEmpty(),
+            hasSomethingToNotify = activeAccounts.any { it.statementClosingDay != null } ||
+                ledger.transactions.any { !ledger.isSettled(it) },
             currencyCode = principal,
             noPrincipalAccounts = activeAccounts.isNotEmpty() &&
                 activeAccounts.none { it.currency == principal } &&

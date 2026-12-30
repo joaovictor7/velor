@@ -22,6 +22,17 @@ fun NavBackStack<NavKey>.navigateTo(navigationModel: NavigationModel) {
     }
 }
 
+fun NavBackStack<NavKey>.showAboveRoot(navKey: NavKey?) {
+    while (size > 1) removeLastOrNull()
+    navKey?.let(::add)
+}
+
+fun NavBackStack<NavKey>.showOnTop(navKey: NavKey) {
+    if (lastOrNull() == navKey) return
+    removeAboveRoot(navKey)
+    add(navKey)
+}
+
 fun NavBackStack<NavKey>.navigateBack() {
     if (size > 1) removeLastOrNull()
 }

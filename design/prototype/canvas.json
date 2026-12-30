@@ -1394,6 +1394,114 @@
       "is_interactive": true,
       "page": "web"
     },
+    "Notificacoes.dc.html": {
+      "x": 0,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesOcultas.dc.html": {
+      "x": 470,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · valores ocultos",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesDesligadas.dc.html": {
+      "x": 940,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · permissão negada",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesVazio.dc.html": {
+      "x": 1410,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · vazio",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesErro.dc.html": {
+      "x": 1880,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · erro",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "CarregandoNotificacoes.dc.html": {
+      "x": 2350,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · carregando",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesEscuro.dc.html": {
+      "x": 2820,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Notificações · escuro",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesPermissao.dc.html": {
+      "x": 3290,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Início · pedir permissão",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "AjustesNotificacoes.dc.html": {
+      "x": 3760,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Ajustes › Notificações",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesHorario.dc.html": {
+      "x": 4230,
+      "y": 12804,
+      "w": 390,
+      "h": 844,
+      "title": "Ajustes › Notificações · horário",
+      "is_interactive": true,
+      "page": "celular"
+    },
+    "NotificacoesSistema.dc.html": {
+      "x": 4700,
+      "y": 12804,
+      "w": 1240,
+      "h": 844,
+      "title": "Notificações do sistema",
+      "is_interactive": false,
+      "page": "celular"
+    },
+    "NotificacoesSistemaIngles.dc.html": {
+      "x": 6020,
+      "y": 12804,
+      "w": 1240,
+      "h": 844,
+      "title": "Notificações do sistema · inglês",
+      "is_interactive": false,
+      "page": "celular"
+    },
     "WebAbertura.dc.html": {
       "x": 7600,
       "y": 0,
@@ -1453,7 +1561,8 @@
     "fundamentos-2",
     "fundamentos-3",
     "celular-10",
-    "celular-11"
+    "celular-11",
+    "celular-12"
   ],
   "notes": {
     "celular-1": {
@@ -1653,6 +1762,15 @@
       "h": 1004,
       "name": "11 · Sair e dados ilegíveis",
       "page": "celular"
+    },
+    "celular-12": {
+      "kind": "section",
+      "x": -80,
+      "y": 12724,
+      "w": 7420,
+      "h": 1004,
+      "name": "12 · Notificações",
+      "page": "celular"
     }
   },
   "order": [
@@ -1813,7 +1931,19 @@
     "TagsVazio.dc.html",
     "CarregandoTags.dc.html",
     "WebDetalheTags.dc.html",
-    "WebLancarTags.dc.html"
+    "WebLancarTags.dc.html",
+    "Notificacoes.dc.html",
+    "NotificacoesOcultas.dc.html",
+    "NotificacoesDesligadas.dc.html",
+    "NotificacoesVazio.dc.html",
+    "NotificacoesErro.dc.html",
+    "CarregandoNotificacoes.dc.html",
+    "NotificacoesEscuro.dc.html",
+    "NotificacoesPermissao.dc.html",
+    "AjustesNotificacoes.dc.html",
+    "NotificacoesHorario.dc.html",
+    "NotificacoesSistema.dc.html",
+    "NotificacoesSistemaIngles.dc.html"
   ],
   "pages": [
     {

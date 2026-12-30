@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -72,6 +73,11 @@ class ObserveLedgerUseCase(
         } finally {
             withContext(NonCancellable) { leave() }
         }
+    }
+
+    suspend fun current(): Ledger = when (val reading = read().first()) {
+        is Reading.Success -> reading.ledger
+        is Reading.Failure -> throw reading.error
     }
 
     fun observeUnlessSyncing(): Flow<Ledger?> = flow {

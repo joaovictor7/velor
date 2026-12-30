@@ -9,7 +9,7 @@ de layout são feitas aqui e depois levadas ao canvas.
 - `App.dc.html`: o protótipo inteiro. As telas, o estado e as regras de produto ficam neste
   arquivo. A propriedade `start` escolhe a tela inicial (por exemplo `login`, `extrato` ou
   `parcelado`), e `dark` e `palette` definem o tema. `w` e `h` mudam o tamanho do aparelho, e `web`
-  mostra a web aberta no celular.
+  mostra a web aberta no celular. No `Web.dc.html`, `layout` em `medium` é o app em tablet.
 - `AppEscuro.dc.html` e os demais quadros de 390 × 844: atalhos que abrem o `App` já numa tela
   específica, com `start` definido.
 - `WebAbertura.dc.html`: base dos quadros da abertura da web, fora do `App`. `dark`, `w` e `h` definem o tema e o tamanho.
@@ -454,3 +454,85 @@ Marca que a pessoa põe em lançamentos escolhidos, para ver depois quanto custo
 
 Os textos com quantidade usam plural (1 alteração / %d alterações; "ainda não foi" / "foram"; "ela se perde" /
 "elas se perdem").
+
+## Notificações (Android e iOS; a web não tem)
+
+São locais: o aparelho agenda e entrega, sem servidor.
+
+- **Três avisos:** pagamento atrasado, uma vez, no dia seguinte ao vencimento; recebimento previsto, no próprio dia; e
+  fechamento da fatura, um dia antes, só nas contas com dia de fechamento. O nome é "pagamento atrasado", e não "conta
+  atrasada", porque no app "conta" é o Inter ou a Carteira.
+- **Notificação do sistema:** vários itens do mesmo tipo no mesmo dia viram uma só, com até dois nomes e "e mais N". O
+  total só aparece com uma moeda. A da fatura não tem valor, porque o app não sabe o total da fatura, e nunca diz que
+  ela vence. A parcela que atrasa no fim do mês da fatura diz "fatura de novembro" no lugar de "venceu ontem".
+- **Atalho:** sino no cabeçalho do Início, entre o olho e Ajustes, em todas as larguras. No tablet, onde Ajustes fica
+  no menu lateral, o sino continua ao lado do olho. O ponto de não lida é de 8 px na cor de destaque; o laranja
+  continua só para o que pede atenção, como a sincronização. Com três botões, o mês encolhe em vez de ser cortado.
+- **A área é um histórico, não uma lista de tarefas:** os avisos ficam por dia de entrega, do mais novo para o mais
+  antigo ("Hoje", "Ontem" e depois "15 de dezembro"), sem botão de pagar e sem total. O que falta resolver continua em
+  "A resolver".
+- **Uma linha por lançamento:** mesmo quando a notificação do sistema juntou vários. Assim cada linha tem o seu valor,
+  na sua moeda, e abre o seu lançamento. Mostra o nome, a data do vencimento, da previsão ou do fechamento, e o valor.
+  A data é dia e mês ("Venceu em 10/12"), porque "ontem" deixa de valer no dia seguinte. Em inglês, o valor segue o
+  formato atual do app ("R$ 142,35").
+- **Pago ou excluído:** pago ou recebido troca o ícone pelo check e diz isso no fim da linha. Excluído, ou com a conta
+  excluída, o aviso some da área; o Desfazer da exclusão o traz de volta. O lançamento pendente que muda de data também
+  sai: o aviso novo vem na data nova. Nome e valor são sempre os atuais.
+- **Lida:** abrir a área marca tudo como lido. Os pontos das linhas continuam até sair dela, para mostrar o que é
+  novo. Tocar na notificação do sistema marca só os avisos dela.
+- **Histórico:** 90 dias, por usuário e só neste aparelho; não sincroniza.
+- **Valores ocultos:** aviso e linha saem sem valor, com o nome e a data.
+- **Permissão:** o pedido aparece uma vez, no Início, quando já há um lançamento pendente ou uma conta com dia de
+  fechamento. Primeiro vem a explicação do app; só "Ativar" abre o pedido do sistema, que no iPhone só pode ser feito
+  uma vez. Depois de "Agora não" ou da recusa, um cartão na área e em Ajustes › Notificações oferece ativar, pelo
+  pedido do sistema ou pelos ajustes do aparelho. Sem permissão, a área continua recebendo os avisos.
+- **Ajustes › Notificações:** linha entre Sincronização e Exportar dados. A tela tem uma chave por aviso, que vale
+  para a notificação e para a área, e o horário, em horas cheias, numa folha igual à da moeda principal (padrão
+  09:00). Com as três chaves desligadas, o horário fica apagado.
+- **Ao tocar:** a notificação abre a tela que combina com ela. Sem sessão, passa pelo login e segue para o destino.
+- **Voltar depois do toque:** com o app aberto pelo toque, ou só com as abas na tela, voltar leva ao Início. Com outra
+  tela aberta, o destino abre por cima e voltar retorna a ela, com o que estava digitado.
+- **Toque com algo em andamento:** quando o destino é a aba Contas (várias faturas ou conta que não existe mais) e há
+  uma criação, edição ou importação aberta, o app não muda de tela e o aviso continua como não lido.
+
+| Aviso | Notificação com um item | Notificação com vários | Linha da área |
+|---|---|---|---|
+| Pagamento atrasado | Detalhe do lançamento | Extrato em "A resolver" | Detalhe do lançamento |
+| Recebimento previsto | Detalhe do lançamento | Extrato em "A resolver" | Detalhe do lançamento |
+| Fechamento da fatura | Detalhe da conta | Aba Contas | Detalhe da conta |
+| Lançamento excluído | Extrato | Extrato em "A resolver" | Não aparece |
+| Conta excluída | Aba Contas | Aba Contas | Não aparece |
+
+| Onde | Português | English |
+|---|---|---|
+| Atrasado, título | Pagamento atrasado / %d pagamentos atrasados | Overdue payment / %d overdue payments |
+| Atrasado, um | Energia venceu ontem · R$ 142,35 | Electricity was due yesterday · R$ 142,35 |
+| Atrasado, parcela na fatura | Geladeira, fatura de novembro · R$ 320,00 | Fridge, November statement · R$ 320,00 |
+| Atrasado, um, sem descrição e sem categoria | Venceu ontem · R$ 142,35 | Was due yesterday · R$ 142,35 |
+| Parcela na fatura, sem descrição e sem categoria | Fatura de novembro · R$ 320,00 | November statement · R$ 320,00 |
+| Recebimento, título | Recebimento previsto para hoje / %d recebimentos previstos para hoje | Incoming payment expected today / %d incoming payments expected today |
+| Recebimento, um | Salário · R$ 5.200,00 | Salary · R$ 5.200,00 |
+| Recebimento, um, sem descrição e sem categoria | Previsto para hoje · R$ 5.200,00 | Expected today · R$ 5.200,00 |
+| Vários, dois nomes | Energia e Internet · R$ 236,37 | Electricity and Internet · R$ 236,37 |
+| Vários, três ou mais | Energia, Internet e mais %d · R$ 556,37 | Electricity, Internet and %d more · R$ 556,37 |
+| Fatura, título | Fatura fecha amanhã / %d faturas fecham amanhã | Card statement closes tomorrow / %d card statements close tomorrow |
+| Fatura, texto | Inter · compras de hoje ainda entram nela / nelas | Inter · purchases made today are still included |
+| Canal do Android | Notificações | Notifications |
+| Sino e título da área | Notificações | Notifications |
+| Sino, leitor de tela | Notificações, %d não lida / %d não lidas | Notifications, %d unread |
+| Linha, leitor de tela | não lida | unread |
+| Linha, atrasado | Venceu em 10/12 | Was due on 10 Dec |
+| Linha, parcela na fatura | Fatura de novembro | November statement |
+| Linha, recebimento | Previsto para 15/12 | Expected on 15 Dec |
+| Linha, fatura | Fechamento da fatura em 25/11 | Card statement closing on 25 Nov |
+| Linha, situação | pago / recebido | paid / received |
+| Vazio | Nenhuma notificação / Pagamentos atrasados, recebimentos previstos e faturas perto de fechar aparecem aqui. | No notifications / Overdue payments, expected income and card statements about to close show up here. |
+| Erro | Não foi possível carregar suas notificações / Tente novamente em instantes. | Could not load your notifications / Try again in a moment. |
+| Pedido, título | Ativar notificações? | Turn on notifications? |
+| Pedido, texto | O Velor avisa quando um pagamento atrasa, no dia de um recebimento e um dia antes de a fatura fechar. Você pode mudar isso em Ajustes. | Velor lets you know when a payment is overdue, on the day you expect income and the day before a card statement closes. You can change this in Settings. |
+| Pedido, botões | Ativar / Agora não | Turn on / Not now |
+| Cartão sem permissão | Notificações desligadas neste aparelho / Sem elas, os avisos só aparecem dentro do app. / Ativar notificações | Notifications are off on this device / Without them, alerts only show up inside the app. / Turn on notifications |
+| Ajustes, atrasado | Pagamento atrasado / No dia seguinte ao vencimento | Overdue payment / The day after it is due |
+| Ajustes, recebimento | Recebimento previsto / No dia previsto | Expected income / On the expected day |
+| Ajustes, fatura | Fechamento da fatura / Um dia antes, nas contas com dia de fechamento | Card statement closing / One day before, for accounts with a closing day |
+| Ajustes, horário | Horário | Time |

@@ -7,6 +7,8 @@ internal interface HomeIntentReceiver : IntentReceiver<HomeIntentReceiver> {
     fun retry()
     fun entryAnimationShown()
     fun openSettings()
+    fun openNotifications()
+    fun notificationsExplained()
     fun setHideValues(hidden: Boolean)
     fun openDay(day: Int)
     fun openToResolve()

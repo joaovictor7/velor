@@ -41,6 +41,12 @@ internal sealed interface SettingsIntent : Intent<SettingsIntentReceiver> {
         }
     }
 
+    data object OpenNotifications : SettingsIntent {
+        override fun execute(intentReceiver: SettingsIntentReceiver) {
+            intentReceiver.openNotifications()
+        }
+    }
+
     data object OpenDevServer : SettingsIntent {
         override fun execute(intentReceiver: SettingsIntentReceiver) {
             intentReceiver.openDevServer()

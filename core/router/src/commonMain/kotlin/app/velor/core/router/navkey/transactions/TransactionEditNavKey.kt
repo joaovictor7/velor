@@ -1,6 +1,6 @@
 package app.velor.core.router.navkey.transactions
 
-import androidx.navigation3.runtime.NavKey
+import app.velor.core.router.navkey.OngoingWorkNavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -14,4 +14,4 @@ data class TransactionEditNavKey(
     val kind: TransactionEntryKind? = null,
     val entryId: String? = null,
     val editsSeries: Boolean = false,
-) : NavKey
+) : OngoingWorkNavKey

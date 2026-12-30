@@ -135,4 +135,7 @@
     <string name="category_icon_yield">Gráfico</string>
     <string name="category_icon_other">Blocos</string>
     <string name="category_icon_tag">Etiqueta</string>
+    <string name="notifications_off_title">Notificações desligadas neste aparelho</string>
+    <string name="notifications_off_text">Sem elas, os avisos só aparecem dentro do app.</string>
+    <string name="notifications_off_turn_on">Ativar notificações</string>
 </resources>

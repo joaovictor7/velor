@@ -22,13 +22,21 @@ class SyncBackgroundWorkerTest {
         auth: AuthState = verifiedUser(),
         storage: FinanceStorageState = FinanceStorageState.Ready,
         var outcome: suspend () -> SyncOutcome = { SyncOutcome.Completed(emptyList()) },
+        var after: suspend () -> Unit = {},
     ) {
         val auth = FakeAuth(auth)
         val storage = FakeStorage(storage)
         var runs = 0
+        val steps = mutableListOf<String>()
         val reporter = RecordingReporter()
-        val worker =
-            SyncBackgroundWorker(this.auth, this.storage, { runs++; outcome() }, reporter, budget = 20.seconds)
+        val worker = SyncBackgroundWorker(
+            this.auth,
+            this.storage,
+            { runs++; outcome().also { steps += "sync" } },
+            reporter,
+            afterSync = { steps += "after"; after() },
+            budget = 20.seconds,
+        )
     }
 
     private val completed = SyncOutcome.Completed(emptyList())
@@ -127,6 +135,33 @@ class SyncBackgroundWorkerTest {
     }
 
     @Test
+    fun `what follows the sync runs after it whatever the outcome`() = runTest {
+        listOf(completed, SyncOutcome.Offline, SyncOutcome.SessionInvalid).forEach { outcome ->
+            val setup = Setup(outcome = { outcome })
+
+            setup.worker.doWork()
+
+            assertEquals(listOf("sync", "after"), setup.steps)
+        }
+    }
+
+    @Test
+    fun `what follows the sync does not run when the engine does not`() = runTest {
+        val setups = listOf(
+            Setup(auth = AuthState.SignedOut),
+            Setup(storage = FinanceStorageState.Unreadable),
+            Setup(storage = FinanceStorageState.Failed),
+            Setup(outcome = { throw IllegalStateException() }),
+        )
+
+        setups.forEach {
+            it.worker.doWork()
+
+            assertEquals(emptyList(), it.steps)
+        }
+    }
+
+    @Test
     fun `a run longer than the budget is cancelled and asks for a retry`() = runTest {
         var cancelled = false
         val setup = Setup(outcome = {
@@ -147,5 +182,35 @@ class SyncBackgroundWorkerTest {
 
         assertEquals(WorkResult.Retry, result.await())
         assertTrue(cancelled)
+    }
+
+    @Test
+    fun `a failure in what follows the sync keeps the sync result and is not reported`() = runTest {
+        val results = listOf(completed, SyncOutcome.Offline).map { outcome ->
+            val setup = Setup(outcome = { outcome }, after = { throw IllegalStateException() })
+
+            setup.worker.doWork().also { assertTrue(setup.reporter.errors.isEmpty()) }
+        }
+
+        assertEquals(listOf(WorkResult.Success, WorkResult.Retry), results)
+    }
+
+    @Test
+    fun `what follows the sync running past the budget is cancelled and keeps the sync result`() = runTest {
+        val results = listOf(completed, SyncOutcome.Offline).map { outcome ->
+            var cancelled = false
+            val setup = Setup(outcome = { outcome }, after = {
+                try {
+                    delay(60.seconds)
+                } catch (error: kotlin.coroutines.cancellation.CancellationException) {
+                    cancelled = true
+                    throw error
+                }
+            })
+
+            setup.worker.doWork().also { assertTrue(cancelled) }
+        }
+
+        assertEquals(listOf(WorkResult.Success, WorkResult.Retry), results)
     }
 }

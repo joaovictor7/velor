@@ -9,6 +9,18 @@ internal sealed interface MainIntent : Intent<MainIntentReceiver> {
         }
     }
 
+    data object NotificationsGranted : MainIntent {
+        override fun execute(intentReceiver: MainIntentReceiver) {
+            intentReceiver.notificationsGranted()
+        }
+    }
+
+    data class OngoingWorkVisibilityChanged(val open: Boolean) : MainIntent {
+        override fun execute(intentReceiver: MainIntentReceiver) {
+            intentReceiver.ongoingWorkVisibilityChanged(open)
+        }
+    }
+
     data class SyncScreenVisibilityChanged(val visible: Boolean) : MainIntent {
         override fun execute(intentReceiver: MainIntentReceiver) {
             intentReceiver.syncScreenVisibilityChanged(visible)
