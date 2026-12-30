@@ -237,6 +237,7 @@ jobs:
     env:
       SITE: velorapp
       VELOR_BFF_PROD_URL: https://velorapp.web.app
+      VELOR_BFF_PROD_SYNC_URL: ${{ vars.VELOR_BFF_PROD_URL }}
       VELOR_FIREBASE_WEB_API_KEY_PROD: ${{ vars.VELOR_FIREBASE_WEB_API_KEY_PROD }}
       VELOR_FIREBASE_WEB_APPLICATION_ID_PROD: ${{ vars.VELOR_FIREBASE_WEB_APPLICATION_ID_PROD }}
       VELOR_FIREBASE_WEB_PROJECT_ID_PROD: ${{ vars.VELOR_FIREBASE_WEB_PROJECT_ID_PROD }}
@@ -263,6 +264,17 @@ jobs:
               exit 1
             fi
           done
+          if [[ -z "$VELOR_BFF_PROD_SYNC_URL" ]]; then
+            echo "::error::Repository variable VELOR_BFF_PROD_URL is empty."
+            exit 1
+          fi
+          connect_src="$(jq -r '.hosting.headers[].headers[]
+            | select(.key == "Content-Security-Policy-Report-Only") | .value' webApp/firebase.json |
+            tr ';' '\n' | grep '^ *connect-src ' || true)"
+          if [[ " $connect_src " != *" ${VELOR_BFF_PROD_SYNC_URL%/} "* ]]; then
+            echo "::error::connect-src in webApp/firebase.json must include the origin of VELOR_BFF_PROD_URL."
+            exit 1
+          fi
       - uses: ./.github/actions/setup-build
       - name: Resolve version
         run: .github/scripts/version.sh

@@ -10,3 +10,6 @@ internal fun Project.bffBaseUrl(flavor: Flavor): Provider<String> = when (flavor
     Flavor.DEVELOP -> optionalProperty("velor.bff.devUrl", "VELOR_BFF_DEV_URL").orElse(DEFAULT_DEVELOP_BFF_URL)
     Flavor.PRODUCTION -> optionalProperty("velor.bff.prodUrl", "VELOR_BFF_PROD_URL").orElse("")
 }
+
+internal fun Project.bffProductionSyncUrl(): Provider<String> =
+    optionalProperty("velor.bff.prodSyncUrl", "VELOR_BFF_PROD_SYNC_URL").orElse("")

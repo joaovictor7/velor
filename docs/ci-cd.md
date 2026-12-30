@@ -136,11 +136,17 @@ O iOS fica desligado até a conta Apple Developer existir; para ativar: `gh vari
 
 O `deploy.yml`, com `web` marcada e só na `main`, monta a web com `-Pvelor.env=production` num job só com leitura e publica,
 em outro job (environment `production`, sem Gradle), no site `velorapp` (https://velorapp.web.app). O site `velor-82437`, dos Termos, não é tocado. A configuração
-do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` e `/health` (o aquecimento do servidor) ao Cloud Run `velor-bff`, cache longo só para os `.wasm`
-(nome com hash), sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
+do Hosting está em `webApp/firebase.json`: repasse de `/v1/**` e `/health` (o aquecimento do servidor) ao Cloud Run `velor-bff`, cache longo (`immutable`) para o bundle
+`webApp.<hash>.js` e os `.wasm` (nome com hash), de 7 dias para as fontes e
+`no-cache` para `index.html`, `loading.js`, `keyboard-flicker.js` e os demais arquivos de `composeResources`, sem publicar `*.map`. O HSTS já vem do Hosting. A URL do BFF é a origem do próprio site.
+
+A exceção é a sincronização (`/v1/sync/push` e `/v1/sync/pull`), que a web chama direto no Cloud Run, porque o repasse do
+Hosting somava cerca de 0,3 s por chamada. O `web-build` passa a Variable `VELOR_BFF_PROD_URL` (a URL do Cloud Run, a
+mesma do mobile) como `VELOR_BFF_PROD_SYNC_URL` e falha se a origem dela não estiver no `connect-src` da
+`Content-Security-Policy-Report-Only` do `webApp/firebase.json`.
 
 O build de produção falha se faltar uma propriedade `velor.firebase.web.*.prod`, a chave do reCAPTCHA de produção ou
-`velor.bff.prodUrl`, ou se o projeto não for `velor-82437`, ou se a chave de API ou o app ID forem os de develop. As
+`velor.bff.prodUrl` ou `velor.bff.prodSyncUrl` (esta só com `https`), ou se o projeto não for `velor-82437`, ou se a chave de API ou o app ID forem os de develop. As
 propriedades sem sufixo continuam sendo as de develop.
 
 **Variables do repositório** (as `VELOR_GOOGLE_WEB_CLIENT_ID_PROD` e `VELOR_LEGAL_*` já descritas acima também são usadas):

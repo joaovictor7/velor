@@ -44,6 +44,8 @@
         message(portuguese
             ? "O Velor precisa do WebGL2. Ative a aceleração de hardware do navegador ou atualize-o."
             : "Velor needs WebGL2. Turn on hardware acceleration in your browser or update it.");
+    } else {
+        fetch("/health").catch(function () {});
     }
     new MutationObserver(function (changes, observer) {
         observer.disconnect();

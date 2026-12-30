@@ -3,6 +3,7 @@ import extension.velorNamespace
 import modularization.GenerateEnvironmentConfigTask
 import modularization.appCheckRecaptchaSiteKey
 import modularization.bffBaseUrl
+import modularization.bffProductionSyncUrl
 import modularization.googleWebClientId
 import modularization.privacyUrl
 import modularization.privacyVersion
@@ -32,6 +33,7 @@ internal class EnvironmentConfigConventionPlugin : Plugin<Project> {
                 packageName.set("$velorNamespace.config")
                 developBffUrl.set(bffBaseUrl(Flavor.DEVELOP))
                 productionBffUrl.set(bffBaseUrl(Flavor.PRODUCTION))
+                productionBffSyncUrl.set(bffProductionSyncUrl())
                 developGoogleWebClientId.set(googleWebClientId(Flavor.DEVELOP))
                 productionGoogleWebClientId.set(googleWebClientId(Flavor.PRODUCTION))
                 developTermsVersion.set(termsVersion(Flavor.DEVELOP))
