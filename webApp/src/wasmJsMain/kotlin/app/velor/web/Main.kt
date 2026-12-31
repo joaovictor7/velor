@@ -1,8 +1,12 @@
-@file:OptIn(ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalWasmJsInterop::class, InternalComposeUiApi::class)
 
 package app.velor.web
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.LocalPlatformScreenReader
+import androidx.compose.ui.platform.PlatformScreenReader
 import androidx.compose.ui.window.ComposeViewport
 import app.velor.shared.App
 import app.velor.shared.initApp
@@ -15,8 +19,14 @@ fun main() {
     ComposeViewport(viewportContainerId = "app", configure = { fontFallbackUrl = null }) {
         LaunchedEffect(Unit) { focusCanvas() }
         BrowserBackHandler()
-        App(onReady = ::removeLoading)
+        CompositionLocalProvider(LocalPlatformScreenReader provides NoExtraListItems) {
+            App(onReady = ::removeLoading)
+        }
     }
+}
+
+private object NoExtraListItems : PlatformScreenReader {
+    override val isActive = false
 }
 
 // Compose paints an empty canvas white, so the page loading covers it until the first screen has been drawn.

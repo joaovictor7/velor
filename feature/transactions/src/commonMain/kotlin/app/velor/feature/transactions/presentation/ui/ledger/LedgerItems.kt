@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import app.velor.core.designsystem.component.ledger.DayHeader
 import app.velor.core.designsystem.component.ledger.LedgerEntry
 import app.velor.core.designsystem.component.ledger.LedgerEntryRow
@@ -82,16 +84,18 @@ internal fun LazyListScope.ledgerItems(
                 )
             }
             is LedgerListItem.FutureHeader -> stickyHeader(key = item.key, contentType = contentType) {
-                FutureSection(
-                    modifier = if (level == null) {
-                        modifier.background(VelorTheme.colors.bg)
-                    } else {
-                        modifier.background(VelorTheme.colors.surface).padding(horizontal = VelorTheme.spacing.md)
-                    },
-                    item = item,
-                    currencyCode = content.currencyCode,
-                    onExecuteIntent = onExecuteIntent,
-                )
+                CompositionLocalProvider(LocalPinnableContainer provides null) {
+                    FutureSection(
+                        modifier = if (level == null) {
+                            modifier.background(VelorTheme.colors.bg)
+                        } else {
+                            modifier.background(VelorTheme.colors.surface).padding(horizontal = VelorTheme.spacing.md)
+                        },
+                        item = item,
+                        currencyCode = content.currencyCode,
+                        onExecuteIntent = onExecuteIntent,
+                    )
+                }
             }
             LedgerListItem.EmptyToday -> item(key = item.key, contentType = contentType) {
                 EmptyLine(

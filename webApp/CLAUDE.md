@@ -12,7 +12,8 @@ Entrada Kotlin/Wasm. Só online: os dados financeiros ficam na memória da aba.
 - `navigator.onLine` mente em alguns navegadores: só classifica uma chamada que já falhou.
 - Não há fontes de reserva: emoji e outros alfabetos aparecem como quadrados.
 - Contornos temporários, com a condição de remoção em `docs/web.md`: `webpack.config.d/safari-tail-call.js`, só na build
-  de produção, e `keyboard-flicker.js`. O servidor de desenvolvimento não tem o contorno do Safari.
+  de produção, `keyboard-flicker.js` e `NoExtraListItems`, no `Main.kt`. O servidor de desenvolvimento não tem o
+  contorno do Safari.
 - `firebase.json` define cache, CSP e o repasse ao BFF. Script novo na página precisa respeitar a CSP.
 
 Detalhe: `docs/web.md`; publicação em `docs/ci-cd.md`, "Web em produção".
